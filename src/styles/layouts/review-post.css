@@ -397,7 +397,8 @@ body.review-post .prose {
 
 	.prose .disclosure,
 	.prose .how-i-played,
-	.prose .computer-specs {
+	.prose .computer-specs,
+	.prose .disclaimer {
 		gap: 0.4rem 0.8rem;
 		padding: 0.85rem 0.9rem;
 		font-size: 0.78rem;
@@ -406,7 +407,8 @@ body.review-post .prose {
 	.prose .review-byline strong,
 	.prose .disclosure strong,
 	.prose .how-i-played strong,
-	.prose .computer-specs strong {
+	.prose .computer-specs strong,
+	.prose .disclaimer strong {
 		font-size: 0.68rem;
 	}
 
@@ -764,6 +766,38 @@ body.review-post .prose {
 .prose .computer-specs strong {
 	color: var(--review-specs-strong-color);
 	font-family: var(--review-specs-strong-font);
+	font-size: 0.75rem;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	font-weight: 700;
+}
+
+/* Disclaimer & Caveats box: title on its own line, notes stacked below */
+.prose .disclaimer {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	margin: 0 0 2.2rem;
+	padding: 1rem 1.1rem;
+	background: linear-gradient(165deg, rgba(48, 14, 18, 0.95), rgba(36, 12, 20, 0.92));
+	border: 1px solid rgba(229, 140, 140, 0.16);
+	border-left: 3px solid rgba(235, 110, 110, 0.45);
+	border-radius: 10px;
+	box-shadow: 0 12px 22px rgba(20, 2, 4, 0.18);
+	font-family: var(--font-sans);
+	font-size: 0.84rem;
+	letter-spacing: 0.01em;
+	line-height: 1.6;
+	color: rgba(236, 214, 214, 0.85);
+}
+
+.prose .disclaimer p {
+	margin: 0;
+}
+
+.prose .disclaimer strong {
+	color: #e88080;
+	font-family: var(--font-accent);
 	font-size: 0.75rem;
 	letter-spacing: 0.07em;
 	text-transform: uppercase;

@@ -36,7 +36,7 @@ const goty = {
     },
     {
       title: "Dinoblade",
-      slug: null,
+      slug: "dinoblade-review-survival-of-the-sharpest",
       thumbnail: null,
       platform: null,
       releaseDate: null,
