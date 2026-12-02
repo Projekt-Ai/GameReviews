@@ -5,7 +5,7 @@ import Fuse from "fuse.js";
 import { useEffect, useMemo, useState, useDeferredValue } from "react";
 
 const SPOILER_STORAGE_KEY = "bossSpoilerSettings";
-const DEFAULT_SPOILER_SETTING = 1; // Light
+const DEFAULT_SPOILER_SETTING = 0; // Hide all, same default as the Bestiary
 
 // `type` values stay the same as before so old ?type= links keep working
 const SECTIONS = [

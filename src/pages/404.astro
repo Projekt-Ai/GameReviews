@@ -5,13 +5,14 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/pages/not-found.css";
 import { getVisibleReviews } from "../lib/content";
-import { getFileNumbers, padFileNumber, reviewAccent } from "../lib/review-extras";
+import { getFileColors, getFileNumbers, padFileNumber } from "../lib/review-extras";
 
 const reviews = await getVisibleReviews(); // newest first
 const fileNumbers = await getFileNumbers(reviews);
+const fileColors = await getFileColors();
 const suggestions = reviews.slice(0, 4).map((r) => {
   const number = fileNumbers.get(r.slug);
-  return { href: `/reviews/${r.slug}/`, title: r.data.title, number, color: reviewAccent(r, number) };
+  return { href: `/reviews/${r.slug}/`, title: r.data.title, number, color: fileColors.get(r.slug) };
 });
 
 const MENU = [

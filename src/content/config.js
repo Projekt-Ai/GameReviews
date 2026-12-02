@@ -15,7 +15,8 @@ const reviews = defineCollection({
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     heroImage: z.string().optional(),
-    // sets the review's accent color (file tab, eyebrow, verdict label); see THEME_ACCENTS in src/lib/review-extras.js
+    // content styling for the review page. A GOTY review's theme color is also its file color;
+    // other reviews get a file color locked on first publish (src/data/file-colors.json, src/lib/file-colors.js)
     theme: z.enum(["default", "e33", "metaphor", "xc3", "cassette", "barrel", "wilds"]).optional(),
     // feature: true adds the .featured CSS modifier (larger card treatment on listing pages)
     feature: z.boolean().optional(),
@@ -65,6 +66,9 @@ const reviews = defineCollection({
     verdict: z.string().optional(),
     // Final Score bar, written without the "/10" (the layout adds it)
     score: z.string().optional(),
+    // the pixel stamp on the review hero and the Save Files preview: defaults to "Cleared";
+    // any text replaces it (e.g. "Recorded"), false hides it
+    stamp: z.union([z.string().min(1), z.literal(false)]).optional(),
   }),
 });
 
@@ -88,7 +92,8 @@ const bossfeatures = defineCollection({
     verdictText: z.string().optional(),
     // the pixel stamp in the hero: defaults to "Defeated"; any text replaces it, false hides it
     stamp: z.union([z.string().min(1), z.literal(false)]).optional(),
-    // Light = demo content, shown to everyone by default; see public/js/boss-spoiler-filter.js
+    // Light = demo content. The Bestiary starts every game at "Hide all" (readers raise it per game);
+    // the home page's Side Quests card still shows the newest Light feature. See public/js/boss-spoiler-filter.js
     spoilerLevel: z.enum(["Light", "Mild", "Heavy", "Finale"]).default("Light"),
     hoursIn: z.string().optional(),
     chapter: z.string().optional(),

@@ -1,11 +1,12 @@
 // Spoiler settings for the boss features index ("Bestiary"). The page is built with every game at
 // DEFAULT_SETTING, so this only re-renders games whose saved setting differs.
-// Each game has a card in the Spoiler Settings panel [data-spoiler-select] that opens a menu of levels.
+// Each game has a card in the Spoiler Settings panel [data-spoiler-select] that opens a menu of levels;
+// the panel footer's "Set all to" pills [data-spoiler-all-value] set every game at once.
 // Settings: 0 = hide all, 1-4 = highest level shown (Light, Mild, Heavy, Finale).
 // The same storage key is read by BossFeatureLayout.astro on article pages.
 (function () {
   var STORAGE_KEY = "bossSpoilerSettings";
-  var DEFAULT_SETTING = 1;
+  var DEFAULT_SETTING = 0; // "Hide all" until the reader picks a level (keep in sync with bossfeatures/index.astro)
   var SETTING_NAMES = ["Hide all", "Light", "Mild", "Heavy", "Finale"];
 
   function loadSettings() {
@@ -143,6 +144,29 @@
     renderGame(game);
   }
 
+  // "Set all to": a level deeper than a game's deepest entry means that game's deepest level
+  function clampedFor(panelCard, value) {
+    var max = parseInt(panelCard.getAttribute("data-max-level"), 10);
+    return isNaN(max) ? value : Math.min(value, max);
+  }
+
+  // a "Set all to" pill is lit when every game sits at that level (or its own max, if lower).
+  // Several can qualify at once (e.g. Heavy and Finale when no game goes past Heavy): light the lowest.
+  function syncAllPills() {
+    var allButtons = document.querySelectorAll("[data-spoiler-all-value]");
+    var lit = false;
+    for (var j = 0; j < allButtons.length; j++) {
+      var value = parseInt(allButtons[j].getAttribute("data-spoiler-all-value"), 10);
+      var matchesAll = panelCards.length > 0;
+      for (var i = 0; i < panelCards.length; i++) {
+        var game = panelCards[i].getAttribute("data-spoiler-select");
+        if (settingFor(game) !== clampedFor(panelCards[i], value)) { matchesAll = false; break; }
+      }
+      setPressed(allButtons[j], matchesAll && !lit);
+      if (matchesAll) lit = true;
+    }
+  }
+
   function setMenu(panelCard, open) {
     var toggle = panelCard.querySelector("[data-spoiler-toggle]");
     var menu = panelCard.querySelector(".bx-setting-menu");
@@ -167,6 +191,7 @@
     }
   }
   updateCounts();
+  syncAllPills();
 
   for (var q = 0; q < panelCards.length; q++) {
     (function (panelCard) {
@@ -187,6 +212,7 @@
           applySetting(panelCard, parseInt(this.getAttribute("data-spoiler-value"), 10));
           saveSettings(settings);
           updateCounts();
+          syncAllPills();
           setMenu(panelCard, false);
           toggle.focus();
         });
@@ -205,6 +231,21 @@
         renderGame(panelCards[i].getAttribute("data-spoiler-select"));
       }
       updateCounts();
+      syncAllPills();
+    });
+  }
+
+  var allButtons = document.querySelectorAll("[data-spoiler-all-value]");
+  for (var a = 0; a < allButtons.length; a++) {
+    allButtons[a].addEventListener("click", function () {
+      var value = parseInt(this.getAttribute("data-spoiler-all-value"), 10);
+      closeAllMenus();
+      for (var i = 0; i < panelCards.length; i++) {
+        applySetting(panelCards[i], clampedFor(panelCards[i], value));
+      }
+      saveSettings(settings);
+      updateCounts();
+      syncAllPills();
     });
   }
 

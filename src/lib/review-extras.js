@@ -3,19 +3,10 @@
 // frontmatter; see the reviews schema in src/content/config.js.
 import { getCollection } from "astro:content";
 import { isInProgressReview } from "./content";
+import { THEME_COLORS, isGotyThemed, nextFileColor, publishOrder } from "./file-colors";
+import lockedFileColors from "../data/file-colors.json";
 
-// ---- File numbers & accent colors -------------------------------------------------------------
-
-// theme → accent; reviews without a theme get a stable color from FALLBACK_ACCENTS by file number
-const THEME_ACCENTS = {
-  cassette: "#b98cff",
-  barrel: "#d9a35f",
-  e33: "#e8c96b",
-  metaphor: "#ff6b6b",
-  xc3: "#4fd1e8",
-  wilds: "#7ee0a1",
-};
-const FALLBACK_ACCENTS = ["#ff9a3d", "#ff6b8b", "#7ee0a1", "#4fd1e8", "#ff8fcf"];
+// ---- File numbers -----------------------------------------------------------------------------
 
 /**
  * slug → file number for the given (visible) reviews, plus every in-progress draft.
@@ -61,9 +52,43 @@ export function padFileNumber(n) {
   return String(n ?? 0).padStart(2, "0");
 }
 
-export function reviewAccent(entryOrTheme, fileNumber = 0) {
-  const theme = typeof entryOrTheme === "string" ? entryOrTheme : entryOrTheme?.data?.theme;
-  return THEME_ACCENTS[theme] ?? FALLBACK_ACCENTS[(Math.max(1, fileNumber) - 1) % FALLBACK_ACCENTS.length];
+// ---- File colors ------------------------------------------------------------------------------
+// GOTY reviews: their theme color. Everyone else: the color locked in src/data/file-colors.json the
+// first time they were published (scripts/assign-file-colors.mjs). Reviews not published yet
+// (in-progress drafts, dev-only drafts) get a provisional color that continues the same sequence.
+
+let fileColorsPromise;
+
+/** slug → file color for every review (cached for the whole build). */
+export function getFileColors() {
+  fileColorsPromise ??= (async () => {
+    const all = await getCollection("reviews", (entry) => !entry.id.startsWith("_"));
+    const colors = new Map();
+    const taken = Object.values(lockedFileColors);
+    const unregistered = [];
+    for (const entry of all) {
+      if (isGotyThemed(entry.data)) colors.set(entry.slug, THEME_COLORS[entry.data.theme]);
+      else if (lockedFileColors[entry.slug]) colors.set(entry.slug, lockedFileColors[entry.slug]);
+      else unregistered.push(entry);
+    }
+    unregistered
+      .sort((a, b) => publishOrder(
+        { pubDate: a.data.pubDate, title: a.data.title },
+        { pubDate: b.data.pubDate, title: b.data.title },
+      ))
+      .forEach((entry) => {
+        const color = nextFileColor(taken);
+        taken.push(color);
+        colors.set(entry.slug, color);
+      });
+    return colors;
+  })();
+  return fileColorsPromise;
+}
+
+/** The review page's accent: its content theme's color if it has one, otherwise its file color. */
+export function contentAccent(theme, fileColor) {
+  return THEME_COLORS[theme] ?? fileColor;
 }
 
 export function playedPlatform(platforms = []) {

@@ -12,6 +12,14 @@ main.review-file-main {
 	--rf-accent: #ff8fcf;
 	--rf-text: #f1ebfb;
 	--rf-muted: #a99cc8;
+	/* theme hooks (overridden per review theme in review-themes.css) */
+	--rf-page: #160d2c; /* page background; the hero image fades into it */
+	--rf-body: #e4dbf4; /* article text */
+	--rf-divider: #e8c96b; /* section-break diamonds */
+	--rf-stamp: #7ee0a1; /* "Cleared" stamp */
+	--rf-score-bg: #ff8fcf; /* final score bar */
+	--rf-score-text: #1b0f30;
+	--rf-score-label: #1b0f30;
 	--rf-line: rgba(190, 173, 229, 0.16);
 	--rf-card: #22163f;
 	--rf-wrap: min(1240px, calc(100% - 3rem));
@@ -47,8 +55,8 @@ main.review-file-main {
 	position: absolute;
 	inset: 0;
 	background:
-		linear-gradient(180deg, rgba(22, 13, 44, 0.35) 0%, rgba(22, 13, 44, 0.55) 45%, #160d2c 100%),
-		linear-gradient(90deg, rgba(22, 13, 44, 0.75) 0%, rgba(22, 13, 44, 0) 70%);
+		linear-gradient(180deg, color-mix(in srgb, var(--rf-page) 35%, transparent) 0%, color-mix(in srgb, var(--rf-page) 55%, transparent) 45%, var(--rf-page) 100%),
+		linear-gradient(90deg, color-mix(in srgb, var(--rf-page) 75%, transparent) 0%, transparent 70%);
 }
 
 .rf-hero-inner {
@@ -138,9 +146,9 @@ main.review-file-main {
 	right: 0;
 	bottom: 2.6rem;
 	padding: 0.35rem 0.9rem;
-	border: 2px solid #7ee0a1;
+	border: 2px solid var(--rf-stamp);
 	border-radius: 6px;
-	color: #7ee0a1;
+	color: var(--rf-stamp);
 	font-family: var(--font-kk-pixel);
 	font-size: 1.15rem;
 	font-weight: 600;
@@ -148,6 +156,43 @@ main.review-file-main {
 	text-transform: uppercase;
 	transform: rotate(-8deg);
 	background: rgba(22, 13, 44, 0.5);
+}
+
+/* GOTY corner ribbon (reviews with gotyYear); themes recolor it with --rf-ribbon / --rf-ribbon-edge */
+.rf-ribbon {
+	position: absolute;
+	top: 2.1rem;
+	right: -3.6rem;
+	z-index: 1;
+	width: 14rem;
+	padding: 0.5rem 0;
+	transform: rotate(45deg);
+	background: var(--rf-ribbon, #e8c96b);
+	border-bottom: 10px solid var(--rf-ribbon-edge, transparent);
+	color: var(--rf-ribbon-text, #1b0f30);
+	font-family: var(--font-kk-display);
+	font-size: 1.5rem;
+	font-weight: 800;
+	line-height: 1;
+	text-align: center;
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* the ribbon takes the top-right corner, so the image credit moves to the bottom-right */
+.rf-hero:has(.rf-ribbon) .rf-credit {
+	top: auto;
+	bottom: 0.8rem;
+}
+
+/* small pixel label above the article (themes that set introLabel, e.g. "▶ Side A") */
+.rf-side-label {
+	margin: 0 0 0.9rem !important;
+	font-family: var(--font-kk-pixel);
+	font-size: 0.95rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--rf-divider);
 }
 
 .rf-credit {
@@ -190,7 +235,7 @@ main.review-file-main {
 	font-family: var(--font-kk-body);
 	font-size: 1.06rem;
 	line-height: 1.75;
-	color: #e4dbf4;
+	color: var(--rf-body);
 	min-width: 0;
 }
 
@@ -254,7 +299,7 @@ main.review-file-main {
 	content: "";
 	width: 10px;
 	height: 10px;
-	border: 2px solid #e8c96b;
+	border: 2px solid var(--rf-divider);
 	transform: rotate(45deg);
 }
 
@@ -276,7 +321,7 @@ main.review-file-main {
 	font-style: italic;
 	font-weight: 500;
 	font-size: 1rem;
-	color: #e4dbf4;
+	color: var(--rf-body);
 }
 
 .rf-prose .pull-quote {
@@ -362,8 +407,8 @@ main.review-file-main {
 	margin: 0 0 1.4rem;
 	padding: 1.3rem 1.8rem;
 	border-radius: 12px;
-	background: #ff8fcf;
-	color: #1b0f30;
+	background: var(--rf-score-bg);
+	color: var(--rf-score-text);
 }
 
 .rf-score-label {
@@ -373,6 +418,7 @@ main.review-file-main {
 	font-weight: 600;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
+	color: var(--rf-score-label);
 }
 
 .rf-score-value {

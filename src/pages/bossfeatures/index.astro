@@ -11,13 +11,13 @@ import SpoilerGate from "../../components/SpoilerGate.astro";
 import "../../styles/pages/bestiary.css";
 import { formatMonthYear, getVisibleBossFeatures, getVisibleReviews } from "../../lib/content";
 import { fallbackCardImage, getImageAsset } from "../../lib/image-assets";
-import { getFileNumbers, reviewAccent } from "../../lib/review-extras";
+import { getFileColors } from "../../lib/review-extras";
 
 const [bossfeatures, reviews] = await Promise.all([getVisibleBossFeatures(), getVisibleReviews()]);
 
 // Reader settings: 0 = hide all, 1-4 = highest level shown. Post levels are 1-4.
 // Keep in sync with public/js/boss-spoiler-filter.js.
-const DEFAULT_SETTING = 1;
+const DEFAULT_SETTING = 0; // every game starts at "Hide all"
 const SETTING_OPTIONS = [
   { value: 0, label: "Hide all", desc: "Nothing from this game" },
   { value: 1, label: "Light", desc: "Demo content only" },
@@ -45,10 +45,10 @@ function stateFor(level: number, setting: number = DEFAULT_SETTING): CardState {
 }
 
 // accent per game: borrow the matching review's color so a game looks the same across the site
-const fileNumbers = await getFileNumbers(reviews);
+const fileColors = await getFileColors();
 function gameAccent(game: string) {
   const review = reviews.find((r) => r.data.title.toLowerCase() === game.toLowerCase());
-  return review ? reviewAccent(review, fileNumbers.get(review.slug)) : "#ff9a3d";
+  return (review && fileColors.get(review.slug)) || "#ff9a3d";
 }
 
 type Card = { post: CollectionEntry<"bossfeatures">; level: number; state: CardState };
@@ -95,10 +95,10 @@ const toneClass = { positive: "bx-tone-good", negative: "bx-tone-bad", mixed: "b
           <span class="bx-spoilers-count">{games.length} {games.length === 1 ? "game" : "games"}</span>
         </div>
         <p class="bx-spoilers-desc">
-          Light spoilers (demo content) show by default. Pick a level per game. Features one level above it show as covered cards you can reveal, and anything further stays hidden.
+          Every game starts at Hide all. Pick a level per game: features up to that level show, the next level up appears as a covered card you can reveal, and anything further stays hidden.
         </p>
         <noscript>
-          <p class="bx-spoilers-desc">Spoiler settings need JavaScript. Without it, only Light spoilers are shown.</p>
+          <p class="bx-spoilers-desc">Spoiler settings need JavaScript. Without it, boss features stay hidden.</p>
         </noscript>
 
         <div class="bx-scale" aria-hidden="true">
@@ -109,7 +109,7 @@ const toneClass = { positive: "bx-tone-good", negative: "bx-tone-bad", mixed: "b
 
         <div class="bx-settings">
           {games.map((game, i) => (
-            <div class="bx-setting" data-spoiler-select={game.name} data-comfort={DEFAULT_SETTING}>
+            <div class="bx-setting" data-spoiler-select={game.name} data-max-level={game.maxLevel} data-comfort={DEFAULT_SETTING}>
               <button type="button" class="bx-setting-toggle" aria-expanded="false" aria-controls={`bx-setting-menu-${i}`} data-spoiler-toggle>
                 <span class="bx-setting-top">
                   <span class="bx-setting-name">{game.name}</span>
@@ -145,7 +145,21 @@ const toneClass = { positive: "bx-tone-good", negative: "bx-tone-bad", mixed: "b
           ))}
         </div>
 
-        <div class="bx-reset-wrap">
+        <div class="bx-panel-foot">
+          <div class="bx-set-all" role="group" aria-labelledby="bx-set-all-label">
+            <span class="bx-set-all-label" id="bx-set-all-label">Set all to</span>
+            {SETTING_OPTIONS.map((opt) => (
+              <button
+                type="button"
+                class:list={["bx-set-all-pill", { active: opt.value === DEFAULT_SETTING }]}
+                data-spoiler-all-value={opt.value}
+                aria-pressed={opt.value === DEFAULT_SETTING ? "true" : "false"}
+                title={opt.desc}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
           <button type="button" class="bx-reset" data-spoiler-reset>Reset all</button>
         </div>
       </section>
@@ -214,7 +228,7 @@ const toneClass = { positive: "bx-tone-good", negative: "bx-tone-bad", mixed: "b
     })}
 
     <p class="bx-empty" data-spoiler-empty hidden={visibleCount > 0 || allCards.length === 0}>
-      Nothing matches your spoiler settings. Raise a game's level above to see more.
+      Nothing shown yet. Every game starts at Hide all, so pick a level above to see its boss features.
     </p>
   </div>
 

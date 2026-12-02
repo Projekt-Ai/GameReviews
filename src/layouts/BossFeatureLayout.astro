@@ -17,7 +17,7 @@ import "../styles/layouts/review-file.css";
 import "../styles/layouts/article-extras.css";
 import { formatDate, getVisibleReviews } from "../lib/content";
 import { getImageAsset } from "../lib/image-assets";
-import { getFileNumbers, padFileNumber, reviewAccent } from "../lib/review-extras";
+import { getFileColors, getFileNumbers, padFileNumber } from "../lib/review-extras";
 
 const { entry, readingTime } = Astro.props;
 const {
@@ -55,7 +55,8 @@ const coverHero = spoilerRank >= 3 && Boolean(heroSrc);
 const reviews = await getVisibleReviews();
 const fileNumbers = await getFileNumbers(reviews);
 const gameReview = reviews.find((r) => r.data.title.toLowerCase() === String(game).toLowerCase()) ?? null;
-const accent = gameReview ? reviewAccent(gameReview, fileNumbers.get(gameReview.slug)) : "#ff9a3d";
+const fileColors = await getFileColors();
+const accent = (gameReview && fileColors.get(gameReview.slug)) || "#ff9a3d";
 
 const canonicalUrl = new URL(`/bossfeatures/${currentSlug}/`, "https://katkronicles.com").href;
 const heroImageUrl = heroSrc ? new URL(typeof heroSrc === "string" ? heroSrc : heroSrc.src, "https://katkronicles.com").href : undefined;

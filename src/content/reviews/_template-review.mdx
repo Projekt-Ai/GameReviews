@@ -4,7 +4,8 @@ description: '[Short one-line review summary for cards and SEO.]'
 pubDate: 'Jan 01 2026'
 heroImage: '/assets/images/[your-thumbnail-file.png]'
 draft: true
-# theme: 'cassette' # optional: 'cassette', 'barrel', 'wilds', 'metaphor', 'xc3'
+# theme: 'xc3' # optional content theme for the review page (GOTY reviews: 'cassette', 'e33', 'metaphor', 'xc3')
+# (file colors are automatic: locked the first time this review is published, see src/data/file-colors.json)
 # comments: false # optional: explicitly disable comments (enabled by default when published)
 # gotyYear: 2026 # optional: only set for homepage GOTY cards
 # fileNumber: 5 # optional: pin this review's "FILE 05" number; without it, numbers are handed out by pubDate
@@ -39,6 +40,7 @@ completion: '[e.g. Main story / 100% / 3 successful runs]'
 #   ram: '16 GB'
 verdict: '[Themed verdict heading: a pun tied to the game, e.g. "B-Side", "Last Draw", "Last Rites"]'
 score: '[Joke]' # Final Score bar; the layout adds the "/10". Delete the line to skip the bar.
+# stamp: 'Recorded' # optional: hero + Save Files preview stamp text (default 'Cleared'); false hides it
 ---
 
 import { Image } from "astro:assets";

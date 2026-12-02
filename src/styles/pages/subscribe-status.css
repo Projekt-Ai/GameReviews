@@ -1,0 +1,134 @@
+/* Newsletter confirm + unsubscribe pages (src/pages/subscribe/). Same card for both; the page's
+   script shows one of three states: working (spinner), success or error. */
+
+.confirm-page {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 60vh;
+	padding: 2rem 1.25rem;
+}
+
+.confirm-card {
+	width: min(520px, 100%);
+	box-sizing: border-box;
+	padding: 2.4rem 2.2rem 2.6rem;
+	background: #22163f;
+	border: 1px solid rgba(190, 173, 229, 0.16);
+	border-radius: 14px;
+	text-align: center;
+	color: #f1ebfb;
+}
+
+.confirm-success,
+.confirm-error {
+	display: grid;
+	justify-items: center;
+	gap: 0.7rem;
+}
+
+.confirm-success[hidden],
+.confirm-error[hidden],
+.confirm-spinner[hidden] {
+	display: none;
+}
+
+.confirm-eyebrow {
+	margin: 0;
+	font-family: var(--font-kk-label);
+	font-size: 0.74rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: #7ee0a1;
+}
+
+.confirm-error .confirm-eyebrow {
+	color: #ff6b8b;
+}
+
+.confirm-heading {
+	margin: 0;
+	font-family: var(--font-kk-display);
+	font-size: clamp(1.5rem, 4vw, 1.9rem);
+	font-weight: 800;
+	letter-spacing: -0.02em;
+	line-height: 1.15;
+	color: #f1ebfb;
+}
+
+.confirm-body {
+	margin: 0 0 0.6rem;
+	font-family: var(--font-kk-voice);
+	font-style: italic;
+	font-weight: 500;
+	font-size: 1.08rem;
+	line-height: 1.45;
+	color: #e4dbf4;
+}
+
+.confirm-btn {
+	display: inline-flex;
+	align-items: center;
+	height: 46px;
+	padding: 0 1.4rem;
+	border-radius: 999px;
+	background: #ff8fcf;
+	color: #1b0f30;
+	font-family: var(--font-kk-display);
+	font-size: 0.9rem;
+	font-weight: 700;
+	text-decoration: none;
+	transition: background 0.2s ease;
+}
+
+.confirm-btn:hover {
+	color: #1b0f30;
+	background: #ffb3de;
+}
+
+.confirm-btn:focus-visible {
+	outline: 2px solid #f1ebfb;
+	outline-offset: 2px;
+}
+
+/* working state: a blinking pixel, like a save indicator */
+.confirm-spinner {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1.1rem;
+	padding: 1rem 0;
+}
+
+.confirm-pip {
+	display: block;
+	width: 14px;
+	height: 14px;
+	background: #ff8fcf;
+	animation: confirm-blink 1s steps(2, start) infinite;
+}
+
+.confirm-status {
+	margin: 0;
+	font-family: var(--font-kk-pixel);
+	font-size: 1rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: #d8cdee;
+}
+
+@keyframes confirm-blink {
+	to { visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.confirm-pip {
+		animation: none;
+	}
+
+	.confirm-btn {
+		transition: none;
+	}
+}

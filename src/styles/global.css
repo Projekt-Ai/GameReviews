@@ -15,20 +15,21 @@
 	--bg-mid: #241544;
 	--bg-wine: #3b0f3f;
 
-	/* Font families by role */
-	--font-display:  "Cinzel", serif;
-	--font-prose:    "Merriweather", serif;
-	--font-sans:     "Inter", sans-serif;
-	--font-mono:     "Courier New", Courier, monospace;
-	--font-accent:   "Orbitron", sans-serif;
-	--font-literary: "IM Fell Double Pica", serif;
-
-	/* Kat's Kronicles redesign type system (header, footer, home) */
-	--font-kk-display: "Unbounded", "Inter", sans-serif;
-	--font-kk-voice:   "Fraunces", "Merriweather", serif;
-	--font-kk-body:    "Literata", "Merriweather", serif;
-	--font-kk-label:   "JetBrains Mono", "Courier New", monospace;
+	/* Type system (the only fonts loaded, see BaseLayout): use these in new styles */
+	--font-kk-display: "Unbounded", system-ui, sans-serif;
+	--font-kk-voice:   "Fraunces", Georgia, serif;
+	--font-kk-body:    "Literata", Georgia, serif;
+	--font-kk-label:   "JetBrains Mono", ui-monospace, "Courier New", monospace;
 	--font-kk-pixel:   "Pixelify Sans", "JetBrains Mono", monospace;
+
+	/* Legacy names from the old design, mapped onto the new roles so anything still using them
+	   gets the new type instead of a font that's no longer loaded */
+	--font-display:  var(--font-kk-display);
+	--font-accent:   var(--font-kk-display);
+	--font-prose:    var(--font-kk-body);
+	--font-sans:     var(--font-kk-body);
+	--font-mono:     var(--font-kk-label);
+	--font-literary: var(--font-kk-voice);
 }
 
 html {
@@ -37,7 +38,7 @@ html {
 }
 
 body {
-	font-family: var(--font-sans);
+	font-family: var(--font-kk-body);
 	margin: 0;
 	padding: 0;
 	text-align: left;
@@ -71,7 +72,8 @@ h4,
 h5,
 h6 {
 	margin: 0 0 0.5rem 0;
-	color: rgb(var(--black));
+	color: inherit;
+	font-family: var(--font-kk-display);
 	line-height: 1.2;
 }
 h1 {
@@ -89,13 +91,8 @@ h4 {
 h5 {
 	font-size: 1.25em;
 }
-h1,
-h2 {
-	font-family: var(--font-accent);
-}
-
 .article-title {
-	font-family: var(--font-prose);
+	font-family: var(--font-kk-display);
 }
 strong,
 b {

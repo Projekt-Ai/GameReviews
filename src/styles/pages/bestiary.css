@@ -163,7 +163,7 @@ main.bx-main {
 
 .bx-settings {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 	gap: 0.7rem;
 	margin-top: 0.4rem;
 }
@@ -331,10 +331,62 @@ main.bx-main {
 	opacity: 1;
 }
 
-.bx-reset-wrap {
+/* footer: "Set all to" on the left, "Reset all" on the right */
+.bx-panel-foot {
 	display: flex;
-	justify-content: center;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.8rem 1.5rem;
 	margin-top: 0.4rem;
+	padding-top: 0.9rem;
+	border-top: 1px solid var(--bx-line);
+}
+
+.bx-set-all {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.bx-set-all-label {
+	margin-right: 0.4rem;
+	font-family: var(--font-kk-label);
+	font-size: 0.66rem;
+	font-weight: 500;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--bx-muted);
+}
+
+.bx-set-all-pill {
+	height: 32px;
+	padding: 0 0.8rem;
+	border: 1px solid var(--bx-line);
+	border-radius: 999px;
+	background: #23163f;
+	color: var(--bx-text);
+	font-family: var(--font-kk-display);
+	font-size: 0.74rem;
+	font-weight: 700;
+	cursor: pointer;
+	transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.bx-set-all-pill:hover {
+	border-color: rgba(190, 173, 229, 0.45);
+}
+
+.bx-set-all-pill.active {
+	background: #8b6fb5;
+	border-color: #8b6fb5;
+	color: #1b0f30;
+}
+
+.bx-set-all-pill:focus-visible {
+	outline: 2px solid var(--bx-text);
+	outline-offset: 2px;
 }
 
 .bx-reset {
@@ -690,6 +742,7 @@ main.bx-main {
 	.bx-card-media img,
 	.bx-setting-toggle,
 	.bx-setting-arrow,
+	.bx-set-all-pill,
 	.bx-reset {
 		transition: none;
 	}

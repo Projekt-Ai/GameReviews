@@ -54,19 +54,19 @@
     return active.genre.length + active.platform.length + active.year.length > 0;
   }
 
-  // Oldest/Newest go by publish date; the File options go by the FILE number on the slots
+  // File options go by the FILE number on the slots (default: 01 → 99); Oldest/Newest by publish date
   function sorted() {
-    var mode = sortSelect ? sortSelect.value : "oldest";
+    var mode = sortSelect ? sortSelect.value : "file-asc";
     return slots.slice().sort(function (a, b) {
       var ta = a.getAttribute("data-title"), tb = b.getAttribute("data-title");
       var fa = Number(a.getAttribute("data-file")), fb = Number(b.getAttribute("data-file"));
       var da = new Date(a.getAttribute("data-date")), db = new Date(b.getAttribute("data-date"));
+      if (mode === "oldest") return da - db;
       if (mode === "newest") return db - da;
-      if (mode === "file-asc") return fa - fb;
       if (mode === "file-desc") return fb - fa;
       if (mode === "az") return ta.localeCompare(tb);
       if (mode === "za") return tb.localeCompare(ta);
-      return da - db;
+      return fa - fb; // "file-asc", the default
     });
   }
 
@@ -120,6 +120,6 @@
   if (sortSelect) {
     sortSelect.addEventListener("change", render);
     // browsers restore a changed <select> on Back; re-apply it so the list matches the dropdown
-    if (sortSelect.value !== "oldest") render();
+    if (sortSelect.value !== "file-asc") render();
   }
 })();

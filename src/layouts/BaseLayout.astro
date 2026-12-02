@@ -7,7 +7,7 @@ import SubscribeWidget from "../components/SubscribeWidget";
 import "../styles/components/subscribe.css";
 
 // showSubscribe: false lets a layout place the newsletter card itself (ReviewLayout puts it beside Discussion)
-const { title, description = siteConfig.description, image, mainClass, bodyClass, dataTheme, dataFeatured, variantFonts, jsonLd, showSubscribe = true } = Astro.props;
+const { title, description = siteConfig.description, image, mainClass, bodyClass, dataTheme, dataFeatured, jsonLd, showSubscribe = true } = Astro.props;
 const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
 const pageImageSrc = typeof image === "string" ? image : image?.src;
 const pageImageUrl = new URL(pageImageSrc ?? "/apple-touch-icon.png", siteConfig.url).href;
@@ -44,21 +44,14 @@ const year = new Date().getFullYear();
     <link rel="canonical" href={canonicalUrl} />
     <meta name="generator" content={Astro.generator} />
 
-    <link rel="preload" href="/fonts/atkinson-regular.woff" as="font" type="font/woff" crossorigin />
-    <link rel="preload" href="/fonts/atkinson-bold.woff" as="font" type="font/woff" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Merriweather:wght@400;700&family=Orbitron:wght@400;700&family=Cinzel:wght@400;600;700&display=swap"
-    />
+    <!-- the site's only web fonts: Unbounded (display), Fraunces italic (voice), Literata (body),
+         JetBrains Mono (labels), Pixelify Sans (stamps); see the --font-kk-* vars in global.css -->
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,500;1,600&family=JetBrains+Mono:wght@500;600&family=Literata:ital,wght@0,400;0,600;1,400&family=Pixelify+Sans:wght@600&family=Unbounded:wght@500;700;800&display=swap"
     />
-    {variantFonts && (
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&display=swap" />
-    )}
 
     <title>{pageTitle}</title>
     <meta name="title" content={pageTitle} />

@@ -1,0 +1,188 @@
+/* Review content themes. A review's frontmatter `theme` puts data-review-theme on the article and
+   data-theme on <body>; per-theme wording/options live in src/lib/review-themes.js.
+   Each block overrides the review page's color hooks (review-file.css):
+
+   --rf-page          page background (the hero image fades into it)
+   --rf-text          headings and titles
+   --rf-body          article text
+   --rf-muted         labels, dates and meta text
+   --rf-divider       section breaks and the "Side A" label
+   --rf-accent        verdict label and theme accent
+   --rf-stamp         the hero stamp ("Cleared", or the review's `stamp`)
+   --rf-score-*       the final score bar
+   --rf-ribbon / --rf-ribbon-edge / --rf-ribbon-text   the GOTY corner ribbon */
+
+/* ---------- overlaid header (themes with overlayHeader: true) ---------- */
+/* the hero runs to the top of the page; the header floats over it and turns solid on scroll */
+body.rf-overlay-header .site-header {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	background: transparent;
+	border-bottom-color: transparent;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+	transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+body.rf-overlay-header.is-scrolled .site-header {
+	background: rgba(22, 13, 44, 0.92);
+	border-bottom-color: rgba(190, 173, 229, 0.1);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+}
+
+body.rf-overlay-header .rf-hero {
+	min-height: 620px;
+}
+
+body.rf-overlay-header .rf-hero-inner {
+	padding-top: calc(6rem + 76px);
+}
+
+@media (max-width: 600px) {
+	body.rf-overlay-header .rf-hero {
+		min-height: 460px;
+	}
+
+	body.rf-overlay-header .rf-hero-inner {
+		padding-top: calc(4.5rem + 64px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body.rf-overlay-header .site-header {
+		transition: none;
+	}
+}
+
+/* ---------- Cassette Beasts (GOTY 2023) ---------- */
+body[data-theme="cassette"] {
+	background: #1a1433;
+}
+
+body[data-theme="cassette"].is-scrolled .site-header {
+	background: rgba(26, 20, 51, 0.94);
+}
+
+.rf[data-review-theme="cassette"] {
+	--rf-page: #1a1433;
+	--rf-text: #f2e6c9;
+	--rf-body: #f2e6c9;
+	--rf-muted: #a99f8c;
+	--rf-divider: #ff7a2f;
+	--rf-accent: #b98cff;
+	--rf-stamp: #ff5fa8;
+	--rf-score-bg: #4ff0d2;
+	--rf-score-text: #1a1433;
+	--rf-score-label: #1a1433;
+	--rf-ribbon: #ff7a2f;
+	--rf-ribbon-edge: #b98cff;
+	--rf-ribbon-text: #1a1433;
+}
+
+/* hero: brighter, purple-tinted art that fades into the page */
+.rf[data-review-theme="cassette"] .rf-hero-bg img {
+	filter: saturate(1.05) brightness(0.82);
+}
+
+.rf[data-review-theme="cassette"] .rf-hero-bg::after {
+	background:
+		linear-gradient(180deg, rgba(26, 20, 51, 0.15) 0%, rgba(26, 20, 51, 0.35) 50%, #1a1433 100%),
+		linear-gradient(90deg, rgba(26, 20, 51, 0.55) 0%, rgba(26, 20, 51, 0) 65%);
+}
+
+.rf[data-review-theme="cassette"] .rf-byline {
+	color: var(--rf-muted);
+}
+
+.rf[data-review-theme="cassette"] .rf-chips li {
+	background: rgba(26, 20, 51, 0.75);
+	color: var(--rf-text);
+}
+
+/* section breaks: a little cassette tape */
+.rf[data-review-theme="cassette"] .rf-prose .break::before {
+	width: 64px;
+	height: 26px;
+	border: 0;
+	transform: none;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 26'%3E%3Crect x='1' y='1' width='62' height='24' rx='6' fill='none' stroke='%23ff7a2f' stroke-width='2'/%3E%3Ccircle cx='20' cy='13' r='4.5' fill='none' stroke='%23ff7a2f' stroke-width='2'/%3E%3Ccircle cx='44' cy='13' r='4.5' fill='none' stroke='%23ff7a2f' stroke-width='2'/%3E%3Cpath d='M24.5 13h15' stroke='%23ff7a2f' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* verdict: solid lavender card ("▶ Side B · Verdict") */
+.rf[data-review-theme="cassette"] .rf-verdict {
+	background: #b98cff;
+	border-color: #b98cff;
+	color: #1a1433;
+}
+
+.rf[data-review-theme="cassette"] .rf-verdict .rf-box-label {
+	font-family: var(--font-kk-pixel);
+	font-size: 0.85rem;
+	letter-spacing: 0.08em;
+	color: #1a1433;
+}
+
+.rf[data-review-theme="cassette"] .rf-prose .rf-verdict-title,
+.rf[data-review-theme="cassette"] .rf-verdict strong {
+	color: #1a1433;
+}
+
+/* score: solid teal bar, label above the line */
+.rf[data-review-theme="cassette"] .rf-score {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.7rem;
+	padding: 1.3rem 1.8rem 1.5rem;
+}
+
+.rf[data-review-theme="cassette"] .rf-score-value {
+	text-align: left;
+	font-size: clamp(1.5rem, 3vw, 2.1rem);
+}
+
+/* Discussion + Stay in the Loop: lavender cards with dark fields */
+body[data-theme="cassette"] .rf-bottom .review-comments,
+body[data-theme="cassette"] .rf-bottom .subscribe-widget {
+	--review-disclosure-bg: #1a1433;
+	--review-disclosure-color: #f2e6c9;
+	--review-disclosure-border: transparent;
+	--review-byline-border: transparent;
+	background: #b98cff;
+	border-color: #b98cff;
+	color: #1a1433;
+}
+
+body[data-theme="cassette"] .rf-bottom .comments-title,
+body[data-theme="cassette"] .rf-bottom .comments-count,
+body[data-theme="cassette"] .rf-bottom .comment-char-count,
+body[data-theme="cassette"] .rf-bottom .comment-spoiler-label,
+body[data-theme="cassette"] .rf-bottom .comment-author,
+body[data-theme="cassette"] .rf-bottom .comment-body,
+body[data-theme="cassette"] .rf-bottom .comment-date,
+body[data-theme="cassette"] .rf-bottom .subscribe-title,
+body[data-theme="cassette"] .rf-bottom .subscribe-subtitle,
+body[data-theme="cassette"] .rf-bottom .subscribe-label {
+	color: #1a1433;
+}
+
+body[data-theme="cassette"] .rf-bottom .comment-name-input,
+body[data-theme="cassette"] .rf-bottom .comment-textarea,
+body[data-theme="cassette"] .rf-bottom .subscribe-input {
+	background: #1a1433;
+	border-color: transparent;
+	color: #f2e6c9;
+}
+
+body[data-theme="cassette"] .rf-bottom .comment-submit,
+body[data-theme="cassette"] .rf-bottom .subscribe-btn {
+	background: #1a1433;
+	color: #f2e6c9;
+}
+
+body[data-theme="cassette"] .rf-bottom .comment-submit:hover,
+body[data-theme="cassette"] .rf-bottom .subscribe-btn:hover:not(:disabled) {
+	background: #2a2150;
+}

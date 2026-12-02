@@ -34,7 +34,7 @@
 
 .comments-title {
 	margin: 0;
-	font-family: var(--font-display);
+	font-family: var(--font-kk-display);
 	font-size: 0.72rem;
 	font-weight: 700;
 	letter-spacing: 0.2em;
@@ -43,7 +43,7 @@
 }
 
 .comments-count {
-	font-family: var(--font-mono);
+	font-family: var(--font-kk-label);
 	font-size: 0.52rem;
 	font-weight: 700;
 	letter-spacing: 0.14em;
@@ -68,7 +68,7 @@
 	border: 1px solid var(--review-disclosure-border, rgba(190, 173, 229, 0.14));
 	background: var(--review-disclosure-bg, linear-gradient(165deg, rgba(24, 18, 50, 0.95), rgba(34, 14, 48, 0.92)));
 	color: var(--review-disclosure-color, #d7cfe7);
-	font-family: var(--font-sans);
+	font-family: var(--font-kk-body);
 	font-size: 0.78rem;
 	line-height: 1.2;
 	padding: 0.7rem 0.8rem;
@@ -90,7 +90,7 @@
 	border: 1px solid var(--review-disclosure-border, rgba(190, 173, 229, 0.14));
 	background: var(--review-disclosure-bg, linear-gradient(165deg, rgba(24, 18, 50, 0.95), rgba(34, 14, 48, 0.92)));
 	color: var(--review-disclosure-color, #d7cfe7);
-	font-family: var(--font-sans);
+	font-family: var(--font-kk-body);
 	font-size: 0.8rem;
 	line-height: 1.5;
 	padding: 0.65rem 0.8rem;
@@ -112,7 +112,7 @@
 .comment-char-count {
 	margin: 0;
 	align-self: flex-end;
-	font-family: var(--font-mono);
+	font-family: var(--font-kk-label);
 	font-size: 0.46rem;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
@@ -125,7 +125,7 @@
 	border: 1px solid rgba(212, 175, 55, 0.2);
 	background: rgba(212, 175, 55, 0.06);
 	color: #d4af37;
-	font-family: var(--font-mono);
+	font-family: var(--font-kk-label);
 	font-size: 0.54rem;
 	font-weight: 700;
 	letter-spacing: 0.16em;
@@ -157,7 +157,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.35rem;
-	font-family: var(--font-mono);
+	font-family: var(--font-kk-label);
 	font-size: 0.48rem;
 	font-weight: 700;
 	letter-spacing: 0.1em;
@@ -173,7 +173,7 @@
 .comment-form-status {
 	min-height: 1.1rem;
 	margin: 0;
-	font-family: var(--font-mono);
+	font-family: var(--font-kk-label);
 	font-size: 0.48rem;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
@@ -213,7 +213,7 @@
 }
 
 .comment-author {
-	font-family: var(--font-display);
+	font-family: var(--font-kk-display);
 	font-size: 0.72rem;
 	font-weight: 700;
 	letter-spacing: 0.01em;
@@ -221,7 +221,7 @@
 }
 
 .comment-author-badge {
-	font-family: var(--font-mono);
+	font-family: var(--font-kk-label);
 	font-size: 0.42rem;
 	font-weight: 700;
 	letter-spacing: 0.12em;
@@ -235,7 +235,7 @@
 }
 
 .comment-date {
-	font-family: var(--font-mono);
+	font-family: var(--font-kk-label);
 	font-size: 0.48rem;
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
@@ -244,7 +244,7 @@
 
 .comment-body {
 	margin: 0;
-	font-family: var(--review-prose-font, var(--font-prose));
+	font-family: var(--review-prose-font, var(--font-kk-body));
 	font-size: 0.82rem;
 	line-height: 1.55;
 	color: var(--review-body-color, #d4cec4);
@@ -259,7 +259,7 @@
 	border: none;
 	background: none;
 	color: rgba(226, 217, 243, 0.35);
-	font-family: var(--font-mono);
+	font-family: var(--font-kk-label);
 	font-size: 0.46rem;
 	font-weight: 700;
 	letter-spacing: 0.14em;
@@ -287,7 +287,7 @@
 	padding: 0.3rem 0.7rem;
 	border-radius: 3px;
 	cursor: pointer;
-	font-family: var(--font-mono);
+	font-family: var(--font-kk-label);
 	font-size: 0.52rem;
 	font-weight: 700;
 	letter-spacing: 0.12em;

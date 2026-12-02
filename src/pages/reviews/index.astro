@@ -8,7 +8,7 @@ import FileTitle from "../../components/FileTitle.astro";
 import "../../styles/pages/save-files.css";
 import { formatDate, formatMonthYear, getInProgressReviews, getVisibleReviews } from "../../lib/content";
 import { fallbackCardImage, getImageAsset } from "../../lib/image-assets";
-import { formatScore, getFileNumbers, padFileNumber, playedPlatform, reviewAccent } from "../../lib/review-extras";
+import { formatScore, getFileColors, getFileNumbers, padFileNumber, playedPlatform } from "../../lib/review-extras";
 
 const GENRE_MAP: Record<string, string> = {
   rpg: "RPG", "action rpg": "RPG", "jrpg": "RPG", "turn-based rpg": "RPG",
@@ -59,6 +59,7 @@ const inProgressSlugs = new Set(inProgress.map((entry) => entry.slug));
 const finished = visible.filter((entry) => !inProgressSlugs.has(entry.slug));
 const reviews = [...finished, ...inProgress]; // everything listed, for filters
 const fileNumbers = await getFileNumbers(finished);
+const fileColors = await getFileColors();
 const highlightSlug = finished.find((r) => r.data.highlight)?.slug;
 
 const GENRE_ORDER = ["RPG", "Action", "Platformer", "Adventure", "Strategy", "Horror", "Shooter", "Puzzle", "Simulation", "Sports", "Indie", "Fighting"];
@@ -83,9 +84,9 @@ const files = reviews.map((entry) => {
     : entry.slug === highlightSlug
       ? { text: `Main Quest · ${entry.data.pubDate.getFullYear()}`, tone: "coral" }
       : null;
-  return { entry, number, wip, accent: reviewAccent(entry, number), stats, badge: wip ? null : badge, score: formatScore(entry.data.score) };
-}).sort((a, b) => a.entry.data.pubDate.valueOf() - b.entry.data.pubDate.valueOf()); // default "Oldest" order (matches save-files.js)
-// open on the first finished file; an unfinished one only if that's all there is
+  return { entry, number, wip, accent: fileColors.get(entry.slug), stats, badge: wip ? null : badge, score: formatScore(entry.data.score) };
+}).sort((a, b) => a.number - b.number); // default "File 01 → 99" order (matches save-files.js)
+// open on the first finished file in that order; an unfinished one only if that's all there is
 const selected = files.find((f) => !f.wip) ?? files[0];
 const finishedCount = files.filter((f) => !f.wip).length;
 const wipCount = files.length - finishedCount;
@@ -118,10 +119,10 @@ const countLabel = `${finishedCount} ${finishedCount === 1 ? "file" : "files"}${
       <div class="sf-sort">
         <label for="reviews-sort" class="sf-sort-label">Sort by</label>
         <select id="reviews-sort" class="sf-sort-select" data-sort-select>
-          <option value="oldest" selected>Oldest</option>
-          <option value="newest">Newest</option>
-          <option value="file-asc">File 01 &rarr; 99</option>
+          <option value="file-asc" selected>File 01 &rarr; 99</option>
           <option value="file-desc">File 99 &rarr; 01</option>
+          <option value="oldest">Oldest</option>
+          <option value="newest">Newest</option>
           <option value="az">A &ndash; Z</option>
           <option value="za">Z &ndash; A</option>
         </select>
@@ -195,7 +196,7 @@ const countLabel = `${finishedCount} ${finishedCount === 1 ? "file" : "files"}${
                 sizes="(max-width: 1290px) 50vw, 660px"
                 loading={entry.slug === selected?.entry.slug ? "eager" : "lazy"}
               />
-              <span class="sf-preview-stamp" aria-hidden="true">Cleared</span>
+              {entry.data.stamp !== false && <span class="sf-preview-stamp" aria-hidden="true">{entry.data.stamp || "Cleared"}</span>}
             </div>
             <div class="sf-preview-body">
               <p class="sf-preview-eyebrow">

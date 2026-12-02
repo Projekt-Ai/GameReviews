@@ -13,7 +13,7 @@ import {
   isInProgressReview,
 } from "../lib/content";
 import { fallbackCardImage, getImageAsset } from "../lib/image-assets";
-import { getFileNumbers, padFileNumber, reviewAccent } from "../lib/review-extras";
+import { getFileColors, getFileNumbers, padFileNumber } from "../lib/review-extras";
 
 const [reviews, gotyCandidates, bossFeatures, excitedPosts] = await Promise.all([
   getVisibleReviews(),
@@ -38,12 +38,13 @@ const emptySlotCount = Math.max(0, SAVE_SLOT_COUNT - saveFiles.length);
 
 // tab color comes from the shared helper so a review has the same color here, on Save Files and on its page
 const fileNumbers = await getFileNumbers(reviews);
+const fileColors = await getFileColors();
 function slotColor(entry) {
-  return reviewAccent(entry, fileNumbers.get(entry.slug));
+  return fileColors.get(entry.slug);
 }
 
 // --- Side Quests: newest spoiler-safe boss feature + newest I'm Excited post ---
-// "Light" matches the default spoiler setting in public/js/boss-spoiler-filter.js
+// only "Light" (demo content) features, which are safe here even though the Bestiary starts at Hide all
 const sideBoss = bossFeatures.find((b) => b.data.spoilerLevel === "Light") ?? null;
 const sideExcited = excitedPosts[0] ?? null;
 

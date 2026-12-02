@@ -3,9 +3,12 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
+    "predev": "node scripts/assign-file-colors.mjs",
     "dev": "astro dev",
+    "prebuild": "node scripts/assign-file-colors.mjs",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "file-colors": "node scripts/assign-file-colors.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.4",

@@ -11,9 +11,11 @@ import SubscribeWidget from "../components/SubscribeWidget";
 import "../styles/components/comments.css";
 import "../styles/components/subscribe.css";
 import "../styles/layouts/review-file.css";
+import "../styles/layouts/review-themes.css";
+import { reviewThemeOptions } from "../lib/review-themes";
 import { formatDate, formatMonthYear } from "../lib/content";
 import { getImageAsset } from "../lib/image-assets";
-import { formatScore, getFileNumbers, padFileNumber, playedPlatform, reviewAccent, splitVerdict } from "../lib/review-extras";
+import { contentAccent, formatScore, getFileColors, getFileNumbers, padFileNumber, playedPlatform, splitVerdict } from "../lib/review-extras";
 
 const {
   title,
@@ -86,7 +88,9 @@ const related = allReviews
 // ---- save-file framing ----
 const fileNumbers = await getFileNumbers(allReviews);
 const fileNumber = fileNumbers.get(currentSlug) ?? 0;
-const accent = reviewAccent(theme, fileNumber);
+const fileColors = await getFileColors();
+// page accent: the content theme's color if the review has one, otherwise its file color
+const accent = contentAccent(theme, fileColors.get(currentSlug));
 
 // "Clair Obscur: Expedition 33" → "Clair Obscur" + "Expedition 33"
 const colon = title.indexOf(":");
@@ -97,6 +101,10 @@ const titleSub = colon > 0 ? title.slice(colon + 1).trim() : null;
 const { bodyHtml, verdictHtml } = splitVerdict(await Astro.slots.render("default"));
 const score = formatScore(data.score);
 const byline = ["By Kat", data.playtime].filter(Boolean).join(" · ");
+// hero stamp: "Cleared" unless the review sets its own (stamp: 'Recorded'), or false for none
+const stamp = data.stamp === false ? null : data.stamp || "Cleared";
+const themeOptions = reviewThemeOptions(theme);
+const gotyYear = data.gotyYear;
 
 // ---- sidebar boxes: each row hides when its frontmatter field is blank ----
 const rowsOf = (pairs) => pairs.filter(([, value]) => value).map(([label, value]) => ({ label, value }));
@@ -125,12 +133,13 @@ const specs = rowsOf([
   title={pageTitle}
   description={description}
   image={heroSrc || undefined}
-  bodyClass="review-post review-file"
+  bodyClass={`review-post review-file${themeOptions.overlayHeader ? " rf-overlay-header" : ""}`}
   mainClass="review-file-main"
+  dataTheme={theme !== "default" ? theme : undefined}
   jsonLd={jsonLd}
   showSubscribe={false}
 >
-  <article class="rf" style={`--rf-accent: ${accent}`}>
+  <article class="rf" data-review-theme={theme !== "default" ? theme : undefined} style={`--rf-accent: ${accent}`}>
     <header class="rf-hero">
       {heroSrc && (
         <div class="rf-hero-bg" aria-hidden="true">
@@ -150,6 +159,12 @@ const specs = rowsOf([
               <span>{readingTime} min read</span>
             </>
           )}
+          {gotyYear && (
+            <>
+              <span aria-hidden="true">&middot;</span>
+              <span>GOTY {gotyYear}</span>
+            </>
+          )}
         </p>
         <h1 class="rf-title">
           {titleMain}
@@ -162,9 +177,10 @@ const specs = rowsOf([
             {genres.map((g) => <li>{g}</li>)}
           </ul>
         )}
-        <span class="rf-stamp" aria-hidden="true">Cleared</span>
+        {stamp && <span class="rf-stamp" aria-hidden="true">{stamp}</span>}
       </div>
       {imageCredit && <p class="rf-credit">{imageCredit}</p>}
+      {gotyYear && <div class="rf-ribbon" aria-hidden="true"><span>{gotyYear}</span></div>}
     </header>
 
     <div class:list={["rf-body", { "rf-body-no-related": related.length === 0 }]}>
@@ -176,7 +192,7 @@ const specs = rowsOf([
               const number = fileNumbers.get(r.slug);
               return (
                 <li>
-                  <a href={`/reviews/${r.slug}/`} class="rf-file" style={`--slot-color: ${reviewAccent(r, number)}`}>
+                  <a href={`/reviews/${r.slug}/`} class="rf-file" style={`--slot-color: ${fileColors.get(r.slug)}`}>
                     <span class="rf-file-tab">
                       <span class="rf-file-tab-label">File</span>
                       <span class="rf-file-tab-number">{padFileNumber(number)}</span>
@@ -202,6 +218,7 @@ const specs = rowsOf([
       )}
 
       <div class="rf-prose prose">
+        {themeOptions.introLabel && <p class="rf-side-label" aria-hidden="true">&#9654; {themeOptions.introLabel}</p>}
         {updatedDate && (
           <p class="rf-updated">Last updated <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time></p>
         )}
@@ -209,7 +226,7 @@ const specs = rowsOf([
 
         {(data.verdict || verdictHtml) && (
           <section class="rf-verdict" aria-labelledby="rf-verdict-title">
-            <p class="rf-box-label">Verdict</p>
+            <p class="rf-box-label">{themeOptions.verdictLabel ? <>&#9654; {themeOptions.verdictLabel}</> : "Verdict"}</p>
             <h2 class="rf-verdict-title" id="rf-verdict-title">{data.verdict || "Verdict"}</h2>
             {verdictHtml && <div class="rf-verdict-body"><Fragment set:html={verdictHtml} /></div>}
           </section>
@@ -270,4 +287,14 @@ const specs = rowsOf([
     {comments && threadId && <CommentsWidget client:load thread={threadId} />}
     <SubscribeWidget client:load />
   </section>
+  {themeOptions.overlayHeader && (
+    <script is:inline>
+      // overlaid header: transparent over the hero, solid once the page scrolls
+      (() => {
+        const sync = () => document.body.classList.toggle("is-scrolled", window.scrollY > 40);
+        sync();
+        window.addEventListener("scroll", sync, { passive: true });
+      })();
+    </script>
+  )}
 </BaseLayout>
