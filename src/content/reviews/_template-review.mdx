@@ -7,6 +7,7 @@ draft: true
 # theme: 'cassette' # optional: 'cassette', 'barrel', 'wilds', 'metaphor', 'xc3'
 # comments: false # optional: explicitly disable comments (enabled by default when published)
 # gotyYear: 2026 # optional: only set for homepage GOTY cards
+# fileNumber: 5 # optional: pin this review's "FILE 05" number; without it, numbers are handed out by pubDate
 platforms:
   - name: '[Primary Platform]'
     played: true
@@ -22,6 +23,22 @@ related:
 - '[Genre One]'
 - '[Genre Two]'
 imageCredit: '[Copyright / credit line]'
+# ---- Review page: these decide what the sidebar, hero byline, verdict card and score bar show.
+# ---- Every one is optional; delete a line and that row/box simply disappears.
+developer: '[Studio]'
+publisher: '[Publisher]'
+releaseDate: '[Month DD, YYYY]' # full date for the Game Info box; cards keep using `release`
+playtime: '~[N] hours in' # also shows in the hero: "By Kat · ~N hours in"
+playedOn: '[e.g. Steam / Switch 2 / Xbox Game Pass]' # defaults to the platform marked played: true
+difficulty: '[e.g. Normal / Hard]'
+completion: '[e.g. Main story / 100% / 3 successful runs]'
+# specs: # System Specs box, PC reviews only
+#   os: 'Windows 11'
+#   cpu: 'Intel Core i7-13650HX'
+#   gpu: 'NVIDIA GeForce RTX 4060 Laptop GPU, 8 GB VRAM'
+#   ram: '16 GB'
+verdict: '[Themed verdict heading: a pun tied to the game, e.g. "B-Side", "Last Draw", "Last Rites"]'
+score: '[Joke]' # Final Score bar; the layout adds the "/10". Delete the line to skip the bar.
 ---
 
 import { Image } from "astro:assets";
@@ -33,29 +50,10 @@ Kat's Kronicles review skeleton, built from the published reviews
 Duplicate this file, rename it to the slug, replace the placeholders, and delete the guide comments.
 
 LENGTH: about 1,200 to 2,300 words.
-SECTIONS: no headers in the body. Split sections with the break div. The only heading is the verdict.
+SECTIONS: no headers in the body. Split sections with the break div. The verdict heading lives in the frontmatter (`verdict`).
 SPOILERS: don't directly mention anything the demo doesn't show. Non-crucial exceptions are fine,
           like a screenshot of a later enemy type. Talk around twists without naming them.
 */}
-
-<div class="review-byline">
-  <p>By KAT</p>
-  <p>~[N] hours in</p>
-</div>
-
-<div class="disclosure">
-  <p><strong>Developer:</strong> [Studio]</p>
-  <p><strong>Publisher:</strong> [Publisher]</p>
-  <p><strong>Released:</strong> [Month DD, YYYY]</p>
-  <p><strong>Platforms:</strong> [Platforms to show in the body]</p>
-</div>
-
-<div class="how-i-played">
-  <p><strong>Platform:</strong> [e.g. Steam / Switch 2 / Xbox Game Pass]</p>
-  <p><strong>Mode:</strong> [e.g. Performance / Quality / Handheld]</p>
-  <p><strong>Difficulty:</strong> [e.g. Normal / Hard]</p>
-  <p><strong>Completion:</strong> [e.g. Main story / 100% / 3 successful runs]</p>
-</div>
 
 {/* OPTIONAL TAKE LINE. If you use it, don't repeat the opener's thesis line word for word. */}
 *[One sentence that captures your take on the game.]*
@@ -139,27 +137,16 @@ SPOILERS: don't directly mention anything the demo doesn't show. Non-crucial exc
 [The characters who stood out, and why.]
 
 {/*
-8. VERDICT: the heading is a pun tied to the game's theme
-   (Homura Hime: "Last Rites", Barrel Roll: "Last Draw", Cassette Beasts: "B-Side").
-   Then 3 to 6 short paragraphs.
+8. VERDICT: 3 to 6 short paragraphs inside the landing-note box. The layout moves this box into the
+   Verdict card at the end of the page. The card's heading is `verdict` in the frontmatter (a pun tied
+   to the game: Homura Hime "Last Rites", Barrel Roll "Last Draw", Cassette Beasts "B-Side"), and the
+   joke "/10" sign-off is `score` in the frontmatter. Skip `score` when a callback one-liner fits better:
+   write that one-liner as the last paragraph here instead.
 */}
 
-## [Themed verdict heading]
-
-[Did it deliver on what I wanted from it?]
-
-[What I loved most: presentation, music, or one standout system.]
-
-[The weaknesses, all in one paragraph.]
-
-{/* Who it's for. Keep it as a plain paragraph, or put it in the landing-note box below. */}
 <div class="landing-note">
-  <p><strong>One last thing.</strong></p>
-  <p>
-    [Who should play it, and who shouldn't. "Those who... will get plenty here. Those looking for... probably won't." Price, length, demo, platform if relevant.]
-  </p>
+  <p>[Did it deliver on what I wanted from it?]</p>
+  <p>[What I loved most: presentation, music, or one standout system.]</p>
+  <p>[The weaknesses, all in one paragraph.]</p>
+  <p>[Who should play it, and who shouldn't. "Those who... will get plenty here. Those looking for... probably won't." Price, length, demo, platform if relevant.]</p>
 </div>
-
-{/* 9. SIGN-OFF: the joke /10 is standard. Skip it when a callback one-liner fits better. */}
-
-[Joke]/10

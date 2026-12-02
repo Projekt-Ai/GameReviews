@@ -35,9 +35,12 @@ export default function SubscribeWidget() {
 
     return (
         <div className="subscribe-widget">
-            <h2 className="subscribe-title">Stay in the Loop</h2>
-            <p className="subscribe-subtitle">New reviews and boss features, straight to your inbox.</p>
+            <div className="subscribe-copy">
+                <h2 className="subscribe-title">Stay in the Loop</h2>
+                <p className="subscribe-subtitle">New reviews and boss features, straight to your inbox.</p>
+            </div>
             <form className="subscribe-form" onSubmit={handleSubmit}>
+                <label className="subscribe-label" htmlFor="subscribe-email">Email</label>
                 <input
                     type="text"
                     name="website"
@@ -46,6 +49,7 @@ export default function SubscribeWidget() {
                     autoComplete="off"
                 />
                 <input
+                    id="subscribe-email"
                     className="subscribe-input"
                     type="email"
                     placeholder="your@email.com"
@@ -56,9 +60,9 @@ export default function SubscribeWidget() {
                 <button className="subscribe-btn" type="submit" disabled={status === "loading"}>
                     {status === "loading" ? "Sending…" : "Subscribe"}
                 </button>
+                {error && <p className="subscribe-feedback subscribe-feedback--error" role="alert">{error}</p>}
+                {success && <p className="subscribe-feedback subscribe-feedback--success" role="status">Check your email to confirm your subscription.</p>}
             </form>
-            {error && <p className="subscribe-feedback subscribe-feedback--error">{error}</p>}
-            {success && <p className="subscribe-feedback subscribe-feedback--success">Check your email to confirm your subscription.</p>}
         </div>
     );
 }

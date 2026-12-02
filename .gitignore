@@ -48,3 +48,7 @@ env/
 .coverage
 .coverage.*
 htmlcov/
+
+# Obsidian: per-device editor state (open tabs, pane layout), changes every time you use the vault
+**/.obsidian/workspace.json
+**/.obsidian/workspace-mobile.json

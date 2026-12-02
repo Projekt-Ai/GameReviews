@@ -1,9 +1,14 @@
 ---
+// Reviews index ("Save Files"): a list of save slots plus a preview panel for the selected file.
+// Filtering, sorting and preview selection live in public/js/save-files.js.
+// Drafts marked `inProgress: true` appear as unfinished files: title, genres and number only, no link.
 import { Image } from "astro:assets";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import "../../styles/pages/reviews-index.css";
-import { formatDate, formatMonthYear, getVisibleReviews } from "../../lib/content";
+import FileTitle from "../../components/FileTitle.astro";
+import "../../styles/pages/save-files.css";
+import { formatDate, formatMonthYear, getInProgressReviews, getVisibleReviews } from "../../lib/content";
 import { fallbackCardImage, getImageAsset } from "../../lib/image-assets";
+import { formatScore, getFileNumbers, padFileNumber, playedPlatform, reviewAccent } from "../../lib/review-extras";
 
 const GENRE_MAP: Record<string, string> = {
   rpg: "RPG", "action rpg": "RPG", "jrpg": "RPG", "turn-based rpg": "RPG",
@@ -23,7 +28,7 @@ const GENRE_MAP: Record<string, string> = {
 const PLATFORM_MAP: Record<string, string> = {
   "pc": "PC", "steam": "PC", "epic games store": "PC", "gog": "PC", "windows": "PC",
   "ps5": "PlayStation", "ps4": "PlayStation", "playstation 5": "PlayStation", "playstation 4": "PlayStation", "playstation": "PlayStation",
-  "xbox series x": "Xbox", "xbox series s": "Xbox", "xbox one": "Xbox", "xbox": "Xbox",
+  "xbox series x": "Xbox", "xbox series s": "Xbox", "xbox series x/s": "Xbox", "xbox one": "Xbox", "xbox": "Xbox",
   "nintendo switch": "Nintendo Switch", "switch": "Nintendo Switch",
   "ios": "Mobile", "android": "Mobile", "mobile": "Mobile",
 };
@@ -48,9 +53,13 @@ function toBroadPlatforms(platforms: { name: string }[]): string[] {
   return result;
 }
 
-const reviews = await getVisibleReviews();
-const featured = reviews.slice(0, 3);
-const archive = reviews.slice(3);
+const [visible, inProgress] = await Promise.all([getVisibleReviews(), getInProgressReviews()]);
+const inProgressSlugs = new Set(inProgress.map((entry) => entry.slug));
+// in dev, drafts are "visible" too; in-progress ones still render as unfinished files here
+const finished = visible.filter((entry) => !inProgressSlugs.has(entry.slug));
+const reviews = [...finished, ...inProgress]; // everything listed, for filters
+const fileNumbers = await getFileNumbers(finished);
+const highlightSlug = finished.find((r) => r.data.highlight)?.slug;
 
 const GENRE_ORDER = ["RPG", "Action", "Platformer", "Adventure", "Strategy", "Horror", "Shooter", "Puzzle", "Simulation", "Sports", "Indie", "Fighting"];
 const PLATFORM_ORDER = ["PC", "PlayStation", "Xbox", "Nintendo Switch", "Mobile"];
@@ -60,142 +69,166 @@ const allBroadPlatforms = reviews.flatMap((e) => toBroadPlatforms(e.data.platfor
 const genres = GENRE_ORDER.filter((g) => allBroadGenres.includes(g)).slice(0, 6);
 const platforms = PLATFORM_ORDER.filter((p) => allBroadPlatforms.includes(p));
 const years = [...new Set(reviews.map((entry) => entry.data.pubDate.getFullYear()))].slice(0, 4);
+
+const files = reviews.map((entry) => {
+  const number = fileNumbers.get(entry.slug) ?? 0;
+  const wip = inProgressSlugs.has(entry.slug);
+  const stats = [
+    { label: "Completion", value: entry.data.completion },
+    { label: "Playtime", value: entry.data.playtime },
+    { label: "Platform", value: entry.data.playedOn ?? playedPlatform(entry.data.platforms) },
+  ].filter((s): s is { label: string; value: string } => Boolean(s.value));
+  const badge = entry.data.gotyYear
+    ? { text: `GOTY ${entry.data.gotyYear}`, tone: "gold" }
+    : entry.slug === highlightSlug
+      ? { text: `Main Quest · ${entry.data.pubDate.getFullYear()}`, tone: "coral" }
+      : null;
+  return { entry, number, wip, accent: reviewAccent(entry, number), stats, badge: wip ? null : badge, score: formatScore(entry.data.score) };
+}).sort((a, b) => a.entry.data.pubDate.valueOf() - b.entry.data.pubDate.valueOf()); // default "Oldest" order (matches save-files.js)
+// open on the first finished file; an unfinished one only if that's all there is
+const selected = files.find((f) => !f.wip) ?? files[0];
+const finishedCount = files.filter((f) => !f.wip).length;
+const wipCount = files.length - finishedCount;
+const countLabel = `${finishedCount} ${finishedCount === 1 ? "file" : "files"}${wipCount ? ` · ${wipCount} in progress` : ""}`;
 ---
 
-<BaseLayout title="Reviews" description="Game reviews archive." mainClass="reviews-page">
-  <section class="page-head">
-    <div>
-      <p class="page-eyebrow">Kat's Kronicles / Archive</p>
-      <h1 class="page-title">Reviews</h1>
-      <p class="page-subtitle">A running archive of reviews, ranked moments, and the games that stuck.</p>
-    </div>
-    <div class="page-head-right">
-      <span class="review-count">{reviews.length} entries</span>
-    </div>
-  </section>
+<BaseLayout title="Reviews" description="Game reviews archive." mainClass="sf-main">
+  <div class="sf-shell">
+    <header class="sf-head">
+      <div>
+        <h1 class="sf-title">Save Files</h1>
+        <p class="sf-subtitle">A running archive of reviews, ranked moments, and the games that stuck.</p>
+      </div>
+      <p class="sf-count" data-files-count aria-live="polite">{countLabel}</p>
+    </header>
 
-  {featured[0] && (
-    <section class="featured" aria-label="Featured reviews" data-review-section>
-      <div class="featured-label">Featured</div>
-
-      <a href={`/reviews/${featured[0].slug}/`} class="featured-card featured-card-hero"
-        data-post-card
-        data-genres={toBroadGenres(featured[0].data.genres ?? []).join(",")}
-        data-platforms={toBroadPlatforms(featured[0].data.platforms ?? []).join(",")}
-        data-year={featured[0].data.pubDate.getFullYear()}
-        data-title={featured[0].data.title}
-        data-date={featured[0].data.pubDate.toISOString()}
-        data-blurb={featured[0].data.blurb || featured[0].data.description || ""}
-        data-hero-image={featured[0].data.heroImage || ""}>
-        <div class="featured-media">
-          <Image src={getImageAsset(featured[0].data.heroImage, fallbackCardImage)} alt={featured[0].data.title} />
-        </div>
-        <div class="featured-overlay" aria-hidden="true"></div>
-        <div class="featured-content">
-          <p class="featured-kicker">Latest Review</p>
-          <h2 class="featured-title">{featured[0].data.title}</h2>
-          <p class="featured-summary">{featured[0].data.blurb || featured[0].data.description}</p>
-          <div class="featured-meta">
-            <span class="featured-date">
-              <time datetime={featured[0].data.pubDate.toISOString()}>{formatDate(featured[0].data.pubDate)}</time>
-            </span>
-          </div>
-        </div>
-      </a>
-
-      {featured.length > 1 && (
-        <div class="featured-subgrid">
-          {featured.slice(1).map((post) => (
-            <a href={`/reviews/${post.slug}/`} class="featured-card featured-card-tile"
-              data-post-card
-              data-genres={toBroadGenres(post.data.genres ?? []).join(",")}
-              data-platforms={toBroadPlatforms(post.data.platforms ?? []).join(",")}
-              data-year={post.data.pubDate.getFullYear()}
-              data-title={post.data.title}
-              data-date={post.data.pubDate.toISOString()}
-              data-blurb={post.data.blurb || post.data.description || ""}
-              data-hero-image={post.data.heroImage || ""}>
-              <div class="featured-media">
-                <Image src={getImageAsset(post.data.heroImage, fallbackCardImage)} alt={post.data.title} />
-              </div>
-              <div class="featured-overlay" aria-hidden="true"></div>
-              <div class="featured-content">
-                <p class="featured-kicker">Archive Highlight</p>
-                <h3 class="featured-title">{post.data.title}</h3>
-                <div class="featured-meta">
-                  <span class="featured-date">{formatMonthYear(post.data.pubDate)}</span>
-                </div>
-              </div>
-            </a>
-          ))}
-        </div>
-      )}
+    <section class="sf-filters" aria-label="Review filters">
+      <div class="sf-chips">
+        <button type="button" class="sf-chip is-active" data-filter-btn data-filter-type="all" aria-pressed="true">All</button>
+        {genres.map((genre) => (
+          <button type="button" class="sf-chip" data-filter-btn data-filter-type="genre" data-filter-value={genre} aria-pressed="false">{genre}</button>
+        ))}
+        {platforms.map((platform) => (
+          <button type="button" class="sf-chip" data-filter-btn data-filter-type="platform" data-filter-value={platform} aria-pressed="false">{platform}</button>
+        ))}
+        {years.map((year) => (
+          <button type="button" class="sf-chip" data-filter-btn data-filter-type="year" data-filter-value={String(year)} aria-pressed="false">{year}</button>
+        ))}
+      </div>
+      <div class="sf-sort">
+        <label for="reviews-sort" class="sf-sort-label">Sort by</label>
+        <select id="reviews-sort" class="sf-sort-select" data-sort-select>
+          <option value="oldest" selected>Oldest</option>
+          <option value="newest">Newest</option>
+          <option value="file-asc">File 01 &rarr; 99</option>
+          <option value="file-desc">File 99 &rarr; 01</option>
+          <option value="az">A &ndash; Z</option>
+          <option value="za">Z &ndash; A</option>
+        </select>
+      </div>
     </section>
-  )}
 
-  <section class="filters-bar" aria-label="Review filters" data-filters-bar>
-    <span class="filter-label">Filter</span>
-    <button type="button" class="filter-btn active" data-filter-btn data-filter-type="all">All</button>
-    {genres.map((genre) => (
-      <button type="button" class="filter-btn" data-filter-btn data-filter-type="genre" data-filter-value={genre}>{genre}</button>
-    ))}
-    {platforms.length > 0 && <span class="filter-sep" aria-hidden="true"></span>}
-    {platforms.map((platform) => (
-      <button type="button" class="filter-btn" data-filter-btn data-filter-type="platform" data-filter-value={platform}>{platform}</button>
-    ))}
-    {years.length > 0 && <span class="filter-sep" aria-hidden="true"></span>}
-    {years.map((year) => (
-      <button type="button" class="filter-btn" data-filter-btn data-filter-type="year" data-filter-value={String(year)}>{year}</button>
-    ))}
-    <div class="sort-group">
-      <label for="reviews-sort" class="sort-label">Sort</label>
-      <select id="reviews-sort" class="sort-select" data-sort-select>
-        <option value="newest">Newest</option>
-        <option value="oldest">Oldest</option>
-        <option value="az">A &ndash; Z</option>
-        <option value="za">Z &ndash; A</option>
-      </select>
-    </div>
-  </section>
-
-  <div class="reviews-layout">
-    <div class="reviews-column" data-reviews-column>
-      {archive.length > 0 && (
-        <section class="year-section" aria-labelledby="archive-list" data-review-section>
-          <div class="year-divider">
-            <span class="year-num" id="archive-list">Archive</span>
-            <div class="year-line"></div>
-          </div>
-
-          <div class="compact-list">
-            {archive.map((post, index) => (
-              <a href={`/reviews/${post.slug}/`} class="compact-item"
-                data-post-card
-                data-genres={toBroadGenres(post.data.genres ?? []).join(",")}
-                data-platforms={toBroadPlatforms(post.data.platforms ?? []).join(",")}
-                data-year={post.data.pubDate.getFullYear()}
-                data-title={post.data.title}
-                data-date={post.data.pubDate.toISOString()}
-                data-blurb={post.data.blurb || post.data.description || ""}
-                data-hero-image={post.data.heroImage || ""}>
-                <span class="compact-num">{String(index + 1).padStart(2, "0")}</span>
-                <div class="compact-main">
-                  <div class="compact-title">{post.data.title}</div>
-                  <div class="compact-sub">
-                    {((post.data.genres ?? ["Review"])[0])} / {formatMonthYear(post.data.pubDate)}
-                  </div>
-                </div>
-                <span class={`compact-badge ${post.data.gotyYear ? "badge-goty" : "badge-pub"}`}>
-                  {post.data.gotyYear ? `GOTY ${post.data.gotyYear}` : "Published"}
+    <div class="sf-layout">
+      <div class="sf-list" data-slot-list>
+        {files.map(({ entry, number, wip, accent, badge }) => {
+          const Tag = wip ? "div" : "a";
+          return (
+            <Tag
+              href={wip ? undefined : `/reviews/${entry.slug}/`}
+              class:list={["sf-slot", { "sf-slot-wip": wip, "is-selected": entry.slug === selected?.entry.slug }]}
+              style={`--slot-color: ${accent}`}
+              data-slot={entry.slug}
+              data-in-progress={wip ? "" : undefined}
+              data-genres={toBroadGenres(entry.data.genres ?? []).join(",")}
+              data-platforms={toBroadPlatforms(entry.data.platforms ?? []).join(",")}
+              data-year={entry.data.pubDate.getFullYear()}
+              data-title={entry.data.title}
+              data-file={number}
+              data-date={entry.data.pubDate.toISOString()}
+            >
+              <span class="sf-slot-tab">
+                <span class="sf-slot-tab-label">File</span>
+                <span class="sf-slot-tab-number">{padFileNumber(number)}</span>
+              </span>
+              <span class="sf-slot-body">
+                <span class="sf-slot-head">
+                  <span class="sf-slot-title"><FileTitle title={entry.data.title} /></span>
+                  {!wip && <time class="sf-slot-date" datetime={entry.data.pubDate.toISOString()}>{formatMonthYear(entry.data.pubDate)}</time>}
                 </span>
-              </a>
-            ))}
-          </div>
-        </section>
-      )}
-    </div>
+                {(entry.data.genres ?? []).length > 0 && (
+                  <span class="sf-slot-genres">{(entry.data.genres ?? []).join(" · ")}</span>
+                )}
+                <span class="sf-slot-meta">
+                  {wip
+                    ? <span class="sf-slot-wip-status">&#9676; In progress</span>
+                    : <span class="sf-slot-cleared">&#9733; Cleared</span>}
+                  {badge && <span class={`sf-badge sf-badge-${badge.tone}`}>{badge.text}</span>}
+                </span>
+              </span>
+              {!wip && <span class="sf-slot-arrow" aria-hidden="true">&#9654;</span>}
+            </Tag>
+          );
+        })}
+        <div class="sf-slot-empty" aria-hidden="true">&mdash; Empty slot &mdash;</div>
+        <p class="sf-no-match" data-no-match hidden>No save files match those filters.</p>
+      </div>
 
+      <div class="sf-preview-wrap">
+        {files.map(({ entry, number, wip, stats, score }) => wip ? (
+          <article class="sf-preview sf-preview-wip" data-preview-for={entry.slug} hidden={entry.slug !== selected?.entry.slug} aria-label={`${entry.data.title}, in progress`}>
+            <div class="sf-preview-media sf-preview-media-wip" aria-hidden="true">
+              <span class="sf-preview-saving">Saving<span class="sf-dots">...</span></span>
+            </div>
+            <div class="sf-preview-body">
+              <p class="sf-preview-eyebrow">File {padFileNumber(number)} &middot; In progress</p>
+              <h2 class="sf-preview-title"><FileTitle title={entry.data.title} /></h2>
+              <p class="sf-preview-blurb">This save file is still being written. Check back once it's cleared.</p>
+            </div>
+          </article>
+        ) : (
+          <article class="sf-preview" data-preview-for={entry.slug} hidden={entry.slug !== selected?.entry.slug} aria-label={`${entry.data.title} preview`}>
+            <div class="sf-preview-media">
+              <Image
+                src={getImageAsset(entry.data.heroImage, fallbackCardImage)}
+                alt=""
+                widths={[660, 1320]}
+                sizes="(max-width: 1290px) 50vw, 660px"
+                loading={entry.slug === selected?.entry.slug ? "eager" : "lazy"}
+              />
+              <span class="sf-preview-stamp" aria-hidden="true">Cleared</span>
+            </div>
+            <div class="sf-preview-body">
+              <p class="sf-preview-eyebrow">
+                File {padFileNumber(number)} &middot; Review &middot; <time datetime={entry.data.pubDate.toISOString()}>{formatDate(entry.data.pubDate)}</time>
+              </p>
+              <h2 class="sf-preview-title"><FileTitle title={entry.data.title} /></h2>
+              {entry.data.headline && <p class="sf-preview-headline">{entry.data.headline}</p>}
+              <p class="sf-preview-blurb">{entry.data.blurb ?? entry.data.description}</p>
+
+              {stats.length > 0 && (
+                <dl class="sf-preview-stats">
+                  {stats.map((stat) => (
+                    <div><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
+                  ))}
+                </dl>
+              )}
+
+              <div class="sf-preview-foot">
+                {entry.data.verdict && (
+                  <div class="sf-preview-verdict">
+                    <p class="sf-preview-verdict-label">Verdict</p>
+                    <p class="sf-preview-verdict-title">{entry.data.verdict}</p>
+                    {score && <p class="sf-preview-score">{score}</p>}
+                  </div>
+                )}
+                <a href={`/reviews/${entry.slug}/`} class="sf-load">Load review <span aria-hidden="true">&#9654;</span></a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
   </div>
 
-  <script is:inline src="/js/reviews-filter.js"></script>
+  <script is:inline src="/js/save-files.js"></script>
 </BaseLayout>

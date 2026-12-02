@@ -1,11 +1,12 @@
 ---
 title: 'Xenoblade Chronicles 3'
 description: '[Short one-line review summary for cards/SEO]'
-pubDate: 'Jan 01 2026'
+pubDate: 'Dec 31 2026'
 heroImage: '/assets/images/goty2022thumbnail.png'
 theme: 'xc3'
 comments: true
 draft: true
+inProgress: true
 gotyYear: 2022
 platforms:
   - name: 'Nintendo Switch'
@@ -15,6 +16,13 @@ related: ['RPG', 'Action']
 release: 'July 2022'
 blurb: 'An innovative entry to the series that evolves its existing themes'
 imageCredit: '© Monolith Soft | Nintendo'
+developer: 'Monolith Soft'
+publisher: 'Nintendo'
+releaseDate: 'July 29, 2022'
+playtime: '~[N] hours'
+playedOn: 'Nintendo Switch'
+completion: '[e.g. Main story / Post-game]'
+verdict: 'One last thing.'
 ---
 
 import { Image } from "astro:assets";
@@ -31,24 +39,6 @@ Examples:
 Layout selection is handled in `src/pages/reviews/[...slug].astro`.
 Reviews render through `ReviewPost.astro` and can vary by frontmatter theme tokens.
 */}
-
-<div class="review-byline">
-  <p>By KAT</p>
-  <p>~[N] hours</p>
-</div>
-
-<div class="disclosure">
-  <p><strong>Developer:</strong> Monolith Soft</p>
-  <p><strong>Publisher:</strong> Nintendo</p>
-  <p><strong>Released:</strong> July 29, 2022</p>
-  <p><strong>Platforms:</strong> Nintendo Switch</p>
-</div>
-
-<div class="how-i-played">
-  <p><strong>Platform:</strong> Nintendo Switch</p>
-  <p><strong>Mode:</strong> [e.g. Handheld / Docked]</p>
-  <p><strong>Completion:</strong> [e.g. Main story / Post-game]</p>
-</div>
 
 *[One sentence that captures your angle on the game. Not a description, a take.]*
 
@@ -82,7 +72,6 @@ Reviews render through `ReviewPost.astro` and can vary by frontmatter theme toke
 [Start winding down by returning to the opening image or feeling. Avoid switching to summary mode too early.]
 
 <div class="landing-note">
-  <p><strong>One last thing.</strong></p>
   <p>
     [Who is this game for, specifically? Who might bounce off it, and why? Be concrete about player taste, pacing tolerance, and what kind of experience they want.]
   </p>

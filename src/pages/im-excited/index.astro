@@ -1,91 +1,141 @@
 ---
+// I'm Excited index ("Now Loading"): each game's status is shown as a load bar.
+// Wishlist → Coming Soon → Demo Played → Early Access → Reviewed (a published review exists).
 import { Image } from "astro:assets";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import "../../styles/pages/reviews-index.css";
-import { formatDate, formatMonthYear, getVisibleExcited } from "../../lib/content";
+import FileTitle from "../../components/FileTitle.astro";
+import "../../styles/components/kk-page.css";
+import "../../styles/pages/now-loading.css";
+import { formatDate, formatMonthYear, getVisibleExcited, getVisibleReviews } from "../../lib/content";
 import { fallbackCardImage, getImageAsset } from "../../lib/image-assets";
+import { getFileNumbers, padFileNumber, playedPlatform } from "../../lib/review-extras";
+import { LOAD_STAGES, findReviewFor, loadText, stageFor } from "../../lib/now-loading";
 
-const entries = await getVisibleExcited();
-const lead = entries[0];
-const archive = entries.slice(1);
+const [entries, reviews] = await Promise.all([getVisibleExcited(), getVisibleReviews()]);
+const fileNumbers = await getFileNumbers(reviews);
 
-const STATUS_COLORS: Record<string, string> = {
-  "Demo Played":  "#4ade80",
-  "Wishlist":     "#a78bfa",
-  "Early Access": "#facc15",
-  "Coming Soon":  "#38bdf8",
-};
+// load order: how far along each game is for me (shared with the impressions layout)
+const STAGES = LOAD_STAGES;
+type Stage = (typeof STAGES)[number];
+
+const cards = entries.map((entry) => {
+  const review = findReviewFor(entry, reviews);
+  const status = stageFor(entry.data.status);
+  const stage = review ? stageFor("Reviewed") : status;
+  return {
+    entry,
+    status, // the entry's own status, for its badge
+    stage, // where the load bar sits (Reviewed once the review is out)
+    review,
+    fileNumber: review ? fileNumbers.get(review.slug) : null,
+    playedOn: playedPlatform(entry.data.platforms),
+  };
+});
+const [lead, ...rest] = cards;
+// loadText comes from lib/now-loading.js
 ---
 
-<BaseLayout title="I'm Excited" description="Games I'm looking forward to, demos I've played, and early impressions." mainClass="reviews-page">
-  <section class="page-head">
-    <div>
-      <p class="page-eyebrow">Kat's Kronicles / Anticipation</p>
-      <h1 class="page-title">I'm Excited</h1>
-      <p class="page-subtitle">Demos, wishlists, and the games I can't stop thinking about.</p>
-    </div>
-    <div class="page-head-right">
-      <span class="review-count">{entries.length} {entries.length === 1 ? "entry" : "entries"}</span>
-    </div>
-  </section>
+<BaseLayout title="I'm Excited" description="Games I'm looking forward to, demos I've played, and early impressions." mainClass="kk-main">
+  <div class="kk-shell">
+    <header class="kk-head">
+      <div>
+        <h1 class="kk-title">Now Loading</h1>
+        <p class="kk-subtitle">Demos, wishlists, and the games I can't stop thinking about.</p>
+      </div>
+      <p class="kk-count">{entries.length} {entries.length === 1 ? "entry" : "entries"}</p>
+    </header>
 
-  {lead && (
-    <section class="featured" aria-label="Featured entry" data-review-section>
-      <div class="featured-label">Latest</div>
+    <section class="kk-panel nl-order" aria-label="Load order">
+      <p class="kk-label">Load order &middot; how far along each game is for me</p>
+      <ol class="nl-order-list">
+        {STAGES.map((s) => (
+          <li style={`--stage-color: ${s.color}`}>
+            <span class="nl-order-bar" aria-hidden="true"></span>
+            <span class="nl-order-name">{s.label}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
 
-      <a href={`/im-excited/${lead.slug}/`} class="featured-card featured-card-hero"
-        data-post-card
-        data-title={lead.data.title}
-        data-date={lead.data.pubDate.toISOString()}>
-        <div class="featured-media">
-          <Image src={getImageAsset(lead.data.heroImage, fallbackCardImage)} alt={lead.data.title} />
+    {lead && (
+      <article class="nl-lead" style={`--stage-color: ${lead.stage.color}; --status-color: ${lead.status.color}`}>
+        <div class="nl-lead-media">
+          <Image
+            src={getImageAsset(lead.entry.data.heroImage, fallbackCardImage)}
+            alt=""
+            loading="eager"
+            widths={[640, 1280]}
+            sizes="(max-width: 900px) 100vw, 640px"
+          />
+          <span class="nl-badge">{lead.status.label} &middot; {formatDate(lead.entry.data.pubDate)}</span>
         </div>
-        <div class="featured-overlay" aria-hidden="true"></div>
-        <div class="featured-content">
-          <p class="featured-kicker" style={`color: ${STATUS_COLORS[lead.data.status] ?? "#ff4fa3"}`}>{lead.data.status}</p>
-          <h2 class="featured-title">{lead.data.title}</h2>
-          <p class="featured-summary">{lead.data.blurb || lead.data.description}</p>
-          <div class="featured-meta">
-            <span class="featured-date">
-              <time datetime={lead.data.pubDate.toISOString()}>{formatDate(lead.data.pubDate)}</time>
+        <div class="nl-lead-body">
+          <p class="kk-label">Latest &middot; First impressions</p>
+          <h2 class="nl-lead-title"><FileTitle title={lead.entry.data.title} /></h2>
+          {lead.entry.data.headline && <p class="nl-lead-headline">{lead.entry.data.headline}</p>}
+          {(lead.entry.data.blurb || lead.entry.data.description) && (
+            <p class="nl-hook">{lead.entry.data.blurb || lead.entry.data.description}</p>
+          )}
+
+          <dl class="nl-facts">
+            {lead.entry.data.developer && <div><dt>Developer</dt><dd>{lead.entry.data.developer}</dd></div>}
+            {lead.entry.data.releaseDate && <div><dt>Release</dt><dd>{lead.entry.data.releaseDate}</dd></div>}
+            {lead.playedOn && <div><dt>Played on</dt><dd>{lead.playedOn}</dd></div>}
+            {(lead.entry.data.genres ?? []).length > 0 && <div><dt>Genres</dt><dd>{lead.entry.data.genres.join(" · ")}</dd></div>}
+          </dl>
+
+          <div class="nl-load">
+            <span class="nl-load-track" role="progressbar" aria-label="Load progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={lead.stage.progress}>
+              <span class="nl-load-fill" style={`width: ${lead.stage.progress}%`}></span>
             </span>
+            <span class="nl-load-text">{loadText(lead.stage)}</span>
+          </div>
+
+          <div class="nl-actions">
+            <a href={`/im-excited/${lead.entry.slug}/`} class="nl-btn">Read the impressions</a>
+            {lead.review && (
+              <a href={`/reviews/${lead.review.slug}/`} class="nl-btn nl-btn-primary">
+                Continue to File {padFileNumber(lead.fileNumber)} <span aria-hidden="true">&#9654;</span>
+              </a>
+            )}
           </div>
         </div>
-      </a>
-    </section>
-  )}
+      </article>
+    )}
 
-  {archive.length > 0 && (
-    <section class="year-section" aria-labelledby="archive-list" data-review-section>
-      <div class="year-divider">
-        <span class="year-num" id="archive-list">Archive</span>
-        <div class="year-line"></div>
-      </div>
-
-      <div class="compact-list">
-        {archive.map((entry, index) => (
-          <a href={`/im-excited/${entry.slug}/`} class="compact-item" data-post-card>
-            <span class="compact-num">{String(index + 1).padStart(2, "0")}</span>
-            <div class="compact-main">
-              <div class="compact-title">{entry.data.title}</div>
-              <div class="compact-sub">
-                {entry.data.status} / {formatMonthYear(entry.data.pubDate)}
+    {rest.length > 0 && (
+      <div class="nl-grid">
+        {rest.map(({ entry, status, stage, review, fileNumber, playedOn }) => (
+          <article class="nl-card" style={`--stage-color: ${stage.color}; --status-color: ${status.color}`}>
+            <a href={`/im-excited/${entry.slug}/`} class="nl-card-link">
+              <span class="nl-card-media">
+                <Image src={getImageAsset(entry.data.heroImage, fallbackCardImage)} alt="" widths={[600, 1200]} sizes="(max-width: 900px) 100vw, 600px" />
+                <span class="nl-badge">{status.label} &middot; {formatMonthYear(entry.data.pubDate)}</span>
+              </span>
+              <span class="nl-card-body">
+                <span class="nl-card-title"><FileTitle title={entry.data.title} /></span>
+                {(entry.data.blurb || entry.data.description) && <span class="nl-hook">{entry.data.blurb || entry.data.description}</span>}
+                <span class="nl-card-meta">
+                  {[entry.data.developer, entry.data.releaseDate && `Release ${entry.data.releaseDate}`, playedOn].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+            </a>
+            <div class="nl-card-foot">
+              <div class="nl-load">
+                <span class="nl-load-track" role="progressbar" aria-label="Load progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={stage.progress}>
+                  <span class="nl-load-fill" style={`width: ${stage.progress}%`}></span>
+                </span>
+                <span class="nl-load-text">{loadText(stage)}</span>
               </div>
+              {review && (
+                <a href={`/reviews/${review.slug}/`} class="nl-continue">Continue to File {padFileNumber(fileNumber)} <span aria-hidden="true">&#9654;</span></a>
+              )}
             </div>
-            <span class="compact-badge badge-pub" style={`color: ${STATUS_COLORS[entry.data.status] ?? "#ff4fa3"}; border-color: currentColor`}>
-              {entry.data.status}
-            </span>
-          </a>
+          </article>
         ))}
       </div>
-    </section>
-  )}
+    )}
 
-  {entries.length === 0 && (
-    <div style="padding: 4rem 0; text-align: center;">
-      <p style="font-family: var(--font-literary); font-style: italic; color: rgba(226,217,243,0.35); font-size: 1rem;">
-        Nothing here yet — but the list is growing.
-      </p>
-    </div>
-  )}
+    {entries.length === 0 && <p class="nl-empty">Nothing loading yet, but the list is growing.</p>}
+  </div>
 </BaseLayout>

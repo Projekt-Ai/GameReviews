@@ -1,40 +1,137 @@
 ---
+// 404 ("Game Over"): an arcade "Continue?" countdown first, then a game-style menu back into the
+// site plus the newest published reviews. Arrow keys move between menu items like a title screen.
+// Without JS the countdown never starts and the Game Over screen shows straight away.
 import BaseLayout from "../layouts/BaseLayout.astro";
 import "../styles/pages/not-found.css";
+import { getVisibleReviews } from "../lib/content";
+import { getFileNumbers, padFileNumber, reviewAccent } from "../lib/review-extras";
+
+const reviews = await getVisibleReviews(); // newest first
+const fileNumbers = await getFileNumbers(reviews);
+const suggestions = reviews.slice(0, 4).map((r) => {
+  const number = fileNumbers.get(r.slug);
+  return { href: `/reviews/${r.slug}/`, title: r.data.title, number, color: reviewAccent(r, number) };
+});
+
+const MENU = [
+  { href: "/", label: "Return to title", hint: "Home" },
+  { href: "/reviews/", label: "Load a save file", hint: "Reviews" },
+  { href: "/im-excited/", label: "Now Loading", hint: "I'm Excited" },
+  { href: "/goty/", label: "Final Round", hint: "GOTY" },
+  { href: "/search/", label: "Open the Codex", hint: "Search" },
+];
 ---
 
-<BaseLayout title="404" description="Page not found." mainClass="not-found-main">
-  <div class="bg-404" aria-hidden="true">
-    <span class="bg-404-text">404</span>
-  </div>
-
-  <section class="not-found-content">
-    <p class="eyebrow">Error 404</p>
-    <h1>Page Not Found</h1>
-
-    <div class="message">
-      <p>This page has been removed from all storefronts. No reason was given.</p>
-      <p>A FAQ will be posted within 6-8 business weeks. We thank you for your purchase.</p>
-    </div>
-
-    <div class="divider" aria-hidden="true">* * *</div>
-
-    <div class="actions">
-      <a class="btn primary" href="/">Back Home</a>
-      <a class="btn" href="/reviews/">Reviews</a>
-      <a class="btn" href="/im-excited/">I'm Excited</a>
-      <a class="btn" href="/goty/">GOTY</a>
-      <a class="btn" href="/search/">Search</a>
-    </div>
-
-    <div class="suggestions">
-      <p class="suggestions-label">You might be looking for</p>
-      <div class="suggestion-links">
-        <a class="suggestion-link" href="/reviews/homura-hime-review-style-is-its-own-ceiling/">Homura Hime</a>
-        <a class="suggestion-link" href="/reviews/metaphor-refantazio/">Metaphor: ReFantazio</a>
-        <a class="suggestion-link" href="/reviews/xenoblade-chronicles-3/">Xenoblade Chronicles 3</a>
-        <a class="suggestion-link" href="/reviews/cassette-beasts-review-a-remaster-of-its-genre/">Cassette Beasts</a>
+<BaseLayout title="404" description="Page not found." mainClass="go-main">
+  <section class="go">
+    <div class="go-continue" data-go-continue role="group" aria-labelledby="go-continue-label" hidden>
+      <p class="go-eyebrow">Error 404 &middot; Page not found</p>
+      <p class="go-continue-label" id="go-continue-label">Continue?</p>
+      <p class="go-count" data-go-count aria-hidden="true">9</p>
+      <div class="go-continue-actions">
+        <button type="button" class="go-choice go-choice-yes" data-go-yes>Yes</button>
+        <button type="button" class="go-choice" data-go-no>No</button>
       </div>
+      <p class="go-continue-hint">Enter to continue &middot; Esc to give up</p>
+    </div>
+
+    <div class="go-over" data-go-over>
+    <p class="go-eyebrow">Error 404 &middot; Page not found</p>
+    <h1 class="go-title" tabindex="-1">Game Over</h1>
+    <p class="go-lede">This page has been removed from all storefronts. No reason was given.</p>
+    <p class="go-sub">A FAQ will be posted within 6-8 business weeks. We thank you for your purchase.</p>
+
+    <nav class="go-menu" aria-label="Continue" data-go-menu>
+      {MENU.map((item) => (
+        <a href={item.href} class="go-menu-item">
+          <span class="go-cursor" aria-hidden="true">&#9654;</span>
+          <span class="go-menu-label">{item.label}</span>
+          <span class="go-menu-hint">{item.hint}</span>
+        </a>
+      ))}
+    </nav>
+
+    {suggestions.length > 0 && (
+      <div class="go-suggest">
+        <p class="go-suggest-label">You might be looking for</p>
+        <ul class="go-suggest-list">
+          {suggestions.map((s) => (
+            <li>
+              <a href={s.href} class="go-file" style={`--slot-color: ${s.color}`}>
+                <span class="go-file-num">{padFileNumber(s.number)}</span>
+                <span class="go-file-title">{s.title}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
     </div>
   </section>
+
+  <script is:inline>
+    // "Continue?" countdown: 9 → 0, then Game Over. Yes = go back (or home); No / Esc = Game Over now.
+    (() => {
+      const cont = document.querySelector("[data-go-continue]");
+      const over = document.querySelector("[data-go-over]");
+      const count = document.querySelector("[data-go-count]");
+      if (!cont || !over || !count) return;
+
+      let n = 9;
+      let timer = null;
+      cont.hidden = false;
+      over.hidden = true;
+      cont.querySelector("[data-go-yes]").focus();
+
+      const gameOver = () => {
+        clearInterval(timer);
+        document.removeEventListener("keydown", onKey);
+        cont.hidden = true;
+        over.hidden = false;
+        over.querySelector("h1").focus();
+      };
+      const continueGame = () => {
+        clearInterval(timer);
+        const cameFromSite = document.referrer && new URL(document.referrer).origin === location.origin;
+        if (cameFromSite && history.length > 1) history.back();
+        else location.href = "/";
+      };
+      const onKey = (e) => {
+        if (e.key === "Escape") gameOver();
+      };
+
+      cont.querySelector("[data-go-yes]").addEventListener("click", continueGame);
+      cont.querySelector("[data-go-no]").addEventListener("click", gameOver);
+      document.addEventListener("keydown", onKey);
+
+      timer = setInterval(() => {
+        n -= 1;
+        count.textContent = String(n);
+        count.classList.remove("is-tick");
+        void count.offsetWidth; // restart the tick animation
+        count.classList.add("is-tick");
+        if (n <= 0) {
+          clearInterval(timer);
+          setTimeout(gameOver, 700);
+        }
+      }, 1000);
+    })();
+  </script>
+
+  <script is:inline>
+    // title-screen controls: up/down arrows move focus through the menu (wrapping around)
+    (() => {
+      const menu = document.querySelector("[data-go-menu]");
+      if (!menu) return;
+      const items = Array.from(menu.querySelectorAll("a"));
+      menu.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        e.preventDefault();
+        const i = items.indexOf(document.activeElement);
+        const step = e.key === "ArrowDown" ? 1 : -1;
+        items[(i + step + items.length) % items.length].focus();
+      });
+    })();
+  </script>
 </BaseLayout>

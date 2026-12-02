@@ -1,0 +1,370 @@
+/* GOTY page ("awards show"): a darker full-width band with nominees, winner reveal and past winners. */
+
+main.gy-main {
+	width: 100%;
+	max-width: none;
+	margin: 0;
+	padding: 0;
+}
+
+.gy {
+	--gy-gold: #e8c96b;
+	--gy-text: #f1ebfb;
+	--gy-muted: #a99cc8;
+	--gy-line: rgba(190, 173, 229, 0.14);
+	background: #0c0717;
+	color: var(--gy-text);
+}
+
+.gy p {
+	margin: 0;
+}
+
+.gy-inner {
+	width: min(1240px, calc(100% - 3rem));
+	margin: 0 auto;
+	padding: 1.5rem 0 5rem;
+}
+
+/* ---------- top bar ---------- */
+
+.gy-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.8rem 2rem;
+	padding: 0.9rem 0;
+	border-top: 1px solid var(--gy-line);
+	border-bottom: 1px solid var(--gy-line);
+}
+
+.gy-bar-label {
+	font-family: var(--font-kk-label);
+	font-size: 0.72rem;
+	font-weight: 500;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--gy-muted);
+}
+
+.gy-tabs {
+	display: flex;
+	gap: 1.4rem;
+}
+
+.gy-tab {
+	padding-bottom: 0.2rem;
+	border-bottom: 2px solid transparent;
+	font-family: var(--font-kk-display);
+	font-size: 0.85rem;
+	font-weight: 800;
+	text-transform: uppercase;
+	color: #d8cdee;
+	text-decoration: none;
+}
+
+.gy-tab:hover,
+.gy-tab.is-active {
+	color: var(--gy-gold);
+	border-bottom-color: var(--gy-gold);
+}
+
+/* ---------- heading ---------- */
+
+.gy-head {
+	display: grid;
+	justify-items: center;
+	gap: 1rem;
+	padding: 4rem 0 3.2rem;
+	text-align: center;
+	scroll-margin-top: 90px;
+}
+
+.gy-eyebrow {
+	font-family: var(--font-kk-label);
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.3em;
+	text-transform: uppercase;
+	color: var(--gy-gold);
+}
+
+.gy-title {
+	margin: 0;
+	font-family: var(--font-kk-display);
+	font-size: clamp(2.8rem, 8.5vw, 6.6rem);
+	font-weight: 800;
+	letter-spacing: -0.03em;
+	line-height: 0.95;
+	text-transform: uppercase;
+	color: var(--gy-text);
+}
+
+.gy-rule {
+	width: 72px;
+	height: 3px;
+	margin-top: 0.6rem;
+	background: var(--gy-gold);
+}
+
+.gy-desc {
+	max-width: 40rem;
+	font-family: var(--font-kk-body);
+	font-size: 1.1rem;
+	line-height: 1.6;
+	color: #d8cdee;
+}
+
+/* ---------- nominees ---------- */
+
+.gy-nominees {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+	gap: 1.1rem;
+	margin: 0;
+	padding: 0 0 4rem;
+	list-style: none;
+	border-bottom: 1px solid var(--gy-line);
+}
+
+.gy-card {
+	display: grid;
+	align-content: start;
+	gap: 0.45rem;
+	color: var(--gy-text);
+	text-decoration: none;
+}
+
+a.gy-card:hover {
+	color: var(--gy-text);
+}
+
+.gy-cover {
+	--placeholder: #b98cff;
+	position: relative;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 3 / 4;
+	margin-bottom: 0.4rem;
+	overflow: hidden;
+	background: var(--placeholder);
+	outline: 2px solid transparent;
+	outline-offset: 3px;
+	transition: outline-color 0.2s ease;
+}
+
+.gy-cover img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 0.35s ease;
+}
+
+a.gy-card:hover .gy-cover,
+a.gy-card:focus-visible .gy-cover {
+	outline-color: var(--gy-gold);
+}
+
+a.gy-card:focus-visible {
+	outline: none;
+}
+
+a.gy-card:hover .gy-cover img {
+	transform: scale(1.04);
+}
+
+/* no cover art yet: the title set in pixel type on the placeholder color */
+.gy-cover-title {
+	padding: 1rem;
+	font-family: var(--font-kk-pixel);
+	font-size: 1.05rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: center;
+	text-transform: uppercase;
+	color: rgba(12, 7, 23, 0.7);
+}
+
+.gy-winner-badge {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	padding: 0.45rem;
+	background: var(--gy-gold);
+	color: #0c0717;
+	font-family: var(--font-kk-display);
+	font-size: 0.8rem;
+	font-weight: 800;
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.is-winner .gy-cover {
+	outline-color: var(--gy-gold);
+}
+
+.gy-name {
+	font-family: var(--font-kk-display);
+	font-size: 1.02rem;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+	line-height: 1.15;
+	text-transform: uppercase;
+}
+
+.gy-studio {
+	font-family: var(--font-kk-label);
+	font-size: 0.64rem;
+	font-weight: 500;
+	letter-spacing: 0.06em;
+	line-height: 1.5;
+	text-transform: uppercase;
+	color: var(--gy-muted);
+}
+
+.gy-link {
+	margin-top: 0.5rem;
+	padding: 0.65rem 0.5rem;
+	border: 1px solid var(--gy-gold);
+	font-family: var(--font-kk-label);
+	font-size: 0.66rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-align: center;
+	text-transform: uppercase;
+	color: var(--gy-gold);
+	transition: background 0.2s ease, color 0.2s ease;
+}
+
+a.gy-card:hover .gy-link {
+	background: var(--gy-gold);
+	color: #0c0717;
+}
+
+.gy-link-muted {
+	border-color: var(--gy-line);
+	color: var(--gy-muted);
+}
+
+/* ---------- winner reveal ---------- */
+
+.gy-reveal {
+	display: grid;
+	justify-items: center;
+	gap: 1.1rem;
+	padding: 4rem 0;
+	text-align: center;
+	border-bottom: 1px solid var(--gy-line);
+}
+
+.gy-unknown {
+	font-family: var(--font-kk-pixel);
+	font-size: clamp(3rem, 7vw, 4.4rem);
+	font-weight: 600;
+	letter-spacing: 0.15em;
+	line-height: 1;
+	color: var(--gy-gold);
+}
+
+.gy-tba {
+	font-family: var(--font-kk-body);
+	font-size: 1.1rem;
+	color: #d8cdee;
+}
+
+.gy-winner-name {
+	font-family: var(--font-kk-display);
+	font-size: clamp(2rem, 5vw, 3.4rem);
+	font-weight: 800;
+	letter-spacing: -0.03em;
+	text-transform: uppercase;
+	color: var(--gy-gold);
+}
+
+/* ---------- previous winners ---------- */
+
+.gy-past {
+	display: grid;
+	justify-items: center;
+	gap: 1.4rem;
+	padding-top: 4rem;
+	scroll-margin-top: 90px;
+}
+
+.gy-past-list {
+	width: min(720px, 100%);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid var(--gy-line);
+}
+
+.gy-past-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.95rem 0.3rem;
+	border-bottom: 1px solid var(--gy-line);
+	color: var(--gy-text);
+	text-decoration: none;
+	transition: color 0.2s ease;
+}
+
+a.gy-past-row:hover {
+	color: var(--gy-gold);
+}
+
+.gy-past-year {
+	font-family: var(--font-kk-label);
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--gy-gold);
+}
+
+.gy-past-title {
+	font-family: var(--font-kk-display);
+	font-size: 1.02rem;
+	font-weight: 800;
+	text-align: right;
+	text-transform: uppercase;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 700px) {
+	.gy-inner {
+		width: calc(100% - 2rem);
+	}
+
+	.gy-head {
+		padding: 2.6rem 0 2.4rem;
+	}
+
+	.gy-nominees {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem 0.8rem;
+		padding-bottom: 2.8rem;
+	}
+
+	.gy-reveal {
+		padding: 2.8rem 0;
+	}
+
+	.gy-past {
+		padding-top: 2.8rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.gy-cover,
+	.gy-cover img,
+	.gy-link,
+	.gy-past-row {
+		transition: none;
+	}
+}

@@ -1,13 +1,19 @@
 ---
+// Review article page ("save file" design). Everything comes from the review's .mdx file:
+// frontmatter (`data`) decides what the hero, sidebar boxes, verdict card and score bar show;
+// the body is the article, plus the verdict paragraphs in <div class="landing-note">.
 import { Image } from "astro:assets";
 import BaseLayout from "./BaseLayout.astro";
+import FileTitle from "../components/FileTitle.astro";
 import CommentsWidget from "../components/comments/CommentsWidget";
 import LikeButton from "../components/LikeButton";
-import "../styles/layouts/review-post.css";
-import "../styles/layouts/review-post-variants.css";
+import SubscribeWidget from "../components/SubscribeWidget";
 import "../styles/components/comments.css";
-import { formatDate } from "../lib/content";
+import "../styles/components/subscribe.css";
+import "../styles/layouts/review-file.css";
+import { formatDate, formatMonthYear } from "../lib/content";
 import { getImageAsset } from "../lib/image-assets";
+import { formatScore, getFileNumbers, padFileNumber, playedPlatform, reviewAccent, splitVerdict } from "../lib/review-extras";
 
 const {
   title,
@@ -18,7 +24,6 @@ const {
   imageCredit,
   headline,
   theme = "default",
-  feature = false,
   comments = false,
   threadId,
   platforms = [],
@@ -28,12 +33,11 @@ const {
   currentSlug,
   allReviews = [],
   readingTime,
+  data = {},
 } = Astro.props;
 
 const heroSrc = getImageAsset(heroImage);
 const pageTitle = `${title} | Review`;
-// only the e33 theme loads extra Google Fonts (Cinzel + Libre Baskerville); all others use the default stack
-const needsVariantFonts = theme === "e33";
 
 const canonicalUrl = new URL(`/reviews/${currentSlug}/`, "https://katkronicles.com").href;
 const heroImageUrl = heroSrc ? new URL(typeof heroSrc === "string" ? heroSrc : heroSrc.src, "https://katkronicles.com").href : undefined;
@@ -60,7 +64,7 @@ const jsonLd = {
 };
 
 // Related reviews: build a target genre set from this review's genres + any `related[]` frontmatter overrides,
-// then score every other review by how many of its genres overlap, and return the top 5 by score.
+// then score every other review by how many of its genres overlap, and return the top 3 by score.
 const { related: relatedGenres = [] } = Astro.props;
 const currentGenres = new Set(genres.map((g) => g.toLowerCase()));
 const targetGenres = new Set([...currentGenres, ...relatedGenres.map((g) => g.toLowerCase())]);
@@ -76,124 +80,194 @@ const related = allReviews
     return { r, matches };
   })
   .sort((a, b) => b.matches - a.matches)
-  .slice(0, 5)
+  .slice(0, 3)
   .map(({ r }) => r);
 
+// ---- save-file framing ----
+const fileNumbers = await getFileNumbers(allReviews);
+const fileNumber = fileNumbers.get(currentSlug) ?? 0;
+const accent = reviewAccent(theme, fileNumber);
+
+// "Clair Obscur: Expedition 33" → "Clair Obscur" + "Expedition 33"
+const colon = title.indexOf(":");
+const titleMain = colon > 0 ? title.slice(0, colon) : title;
+const titleSub = colon > 0 ? title.slice(colon + 1).trim() : null;
+
+// ---- verdict paragraphs move from the body into the Verdict card ----
+const { bodyHtml, verdictHtml } = splitVerdict(await Astro.slots.render("default"));
+const score = formatScore(data.score);
+const byline = ["By Kat", data.playtime].filter(Boolean).join(" · ");
+
+// ---- sidebar boxes: each row hides when its frontmatter field is blank ----
+const rowsOf = (pairs) => pairs.filter(([, value]) => value).map(([label, value]) => ({ label, value }));
+const gameInfo = rowsOf([
+  ["Developer", data.developer],
+  ["Publisher", data.publisher],
+  ["Released", data.releaseDate ?? release],
+  ["Platforms", platforms.map((p) => p.name).join(", ")],
+  ["Price", price],
+]);
+const howIPlayed = rowsOf([
+  ["Platform", data.playedOn ?? playedPlatform(platforms)],
+  ["Playtime", data.playtime],
+  ["Difficulty", data.difficulty],
+  ["Completion", data.completion],
+]);
+const specs = rowsOf([
+  ["OS", data.specs?.os],
+  ["CPU", data.specs?.cpu],
+  ["GPU", data.specs?.gpu],
+  ["RAM", data.specs?.ram],
+]);
 ---
 
 <BaseLayout
   title={pageTitle}
   description={description}
   image={heroSrc || undefined}
-  bodyClass="review-post"
-  dataTheme={theme}
-  dataFeatured={feature ? "true" : "false"}
-  variantFonts={needsVariantFonts}
+  bodyClass="review-post review-file"
+  mainClass="review-file-main"
   jsonLd={jsonLd}
+  showSubscribe={false}
 >
-  <article>
-    <div class="hero-image">
-      {heroSrc && <Image src={heroSrc} alt="" loading="eager" />}
-      <div class="hero-title-wrap">
-        <div class="hero-eyebrow">
+  <article class="rf" style={`--rf-accent: ${accent}`}>
+    <header class="rf-hero">
+      {heroSrc && (
+        <div class="rf-hero-bg" aria-hidden="true">
+          <Image src={heroSrc} alt="" loading="eager" widths={[960, 1600, 2400]} sizes="100vw" />
+        </div>
+      )}
+      <div class="rf-hero-inner">
+        <p class="rf-eyebrow">
+          <span>File {padFileNumber(fileNumber)}</span>
+          <span aria-hidden="true">&middot;</span>
           <span>Review</span>
-          <span class="hero-eyebrow-dot" aria-hidden="true">&bull;</span>
-          <span><time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time></span>
+          <span aria-hidden="true">&middot;</span>
+          <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
           {readingTime && (
             <>
-              <span class="hero-eyebrow-dot" aria-hidden="true">&bull;</span>
+              <span aria-hidden="true">&middot;</span>
               <span>{readingTime} min read</span>
             </>
           )}
-        </div>
-        <h1 class="hero-title">{title}</h1>
-        {headline && <p class="hero-headline">{headline}</p>}
+        </p>
+        <h1 class="rf-title">
+          {titleMain}
+          {titleSub && <span class="rf-title-sub">{titleSub}</span>}
+        </h1>
+        {headline && <p class="rf-headline">{headline}</p>}
+        <p class="rf-byline">{byline}</p>
+        {genres.length > 0 && (
+          <ul class="rf-chips" aria-label="Genres">
+            {genres.map((g) => <li>{g}</li>)}
+          </ul>
+        )}
+        <span class="rf-stamp" aria-hidden="true">Cleared</span>
       </div>
-    </div>
-    <div class="review-content-wrap">
-      <aside class="related-sidebar" aria-label="Related reviews">
-        <div class="related-sidebar-inner">
-          {related.length > 0 && (
-            <>
-              <h2 class="sidebar-heading">Related</h2>
-              {related.map((r) => {
-                const thumb = getImageAsset(r.data.heroImage);
-                return (
-                  <a href={`/reviews/${r.slug}/`} class="related-card">
-                    <div class="related-img-wrap">
-                      {thumb && <Image src={thumb} alt="" loading="lazy" />}
-                    </div>
-                    <div class="related-info">
-                      <span class="related-genre">{(r.data.genres || []).slice(0, 2).join(" / ")}</span>
-                      <h3 class="related-title">{r.data.title}</h3>
-                    </div>
+      {imageCredit && <p class="rf-credit">{imageCredit}</p>}
+    </header>
+
+    <div class:list={["rf-body", { "rf-body-no-related": related.length === 0 }]}>
+      {related.length > 0 && (
+        <aside class="rf-related-col" aria-labelledby="rf-related-heading">
+          <h2 class="rf-related-heading" id="rf-related-heading">Related files</h2>
+          <ul class="rf-files">
+            {related.map((r) => {
+              const number = fileNumbers.get(r.slug);
+              return (
+                <li>
+                  <a href={`/reviews/${r.slug}/`} class="rf-file" style={`--slot-color: ${reviewAccent(r, number)}`}>
+                    <span class="rf-file-tab">
+                      <span class="rf-file-tab-label">File</span>
+                      <span class="rf-file-tab-number">{padFileNumber(number)}</span>
+                    </span>
+                    <span class="rf-file-thumb">
+                      <Image src={getImageAsset(r.data.heroImage)} alt="" widths={[200, 400]} sizes="200px" />
+                    </span>
+                    <span class="rf-file-body">
+                      <span class="rf-file-title"><FileTitle title={r.data.title} /></span>
+                      <span class="rf-file-genres">{(r.data.genres || []).slice(0, 2).join(" · ")}</span>
+                      <span class="rf-file-meta">
+                        <span class="rf-file-cleared">&#9733; Cleared</span>
+                        <time datetime={r.data.pubDate.toISOString()}>{formatMonthYear(r.data.pubDate)}</time>
+                        <span class="rf-file-load" aria-hidden="true">&#9654; Load</span>
+                      </span>
+                    </span>
                   </a>
-                );
-              })}
-            </>
-          )}
-        </div>
-      </aside>
-      <div class="prose">
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+      )}
+
+      <div class="rf-prose prose">
         {updatedDate && (
-          <div class="title title-meta-only">
-            <div class="date">
-              <div class="last-updated-on">
-                Last updated on <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time>
-              </div>
-            </div>
+          <p class="rf-updated">Last updated <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time></p>
+        )}
+        <Fragment set:html={bodyHtml} />
+
+        {(data.verdict || verdictHtml) && (
+          <section class="rf-verdict" aria-labelledby="rf-verdict-title">
+            <p class="rf-box-label">Verdict</p>
+            <h2 class="rf-verdict-title" id="rf-verdict-title">{data.verdict || "Verdict"}</h2>
+            {verdictHtml && <div class="rf-verdict-body"><Fragment set:html={verdictHtml} /></div>}
+          </section>
+        )}
+
+        {score && (
+          <div class="rf-score">
+            <span class="rf-score-label">Final score</span>
+            <span class="rf-score-value">{score}</span>
           </div>
         )}
-        <slot />
-      </div>
-      <aside class="review-sidebar" aria-label="Review details">
-        <div class="sidebar-inner">
-          {(genres.length > 0 || platforms.length > 0 || release || price) && (
-            <>
-              <h2 class="sidebar-heading">Details</h2>
-              {genres.length > 0 && (
-                <div class="sidebar-block">
-                  <span class="sidebar-label">Genres</span>
-                  <div class="sidebar-tags">
-                    {genres.map((g) => <span class="sidebar-tag">{g}</span>)}
-                  </div>
-                </div>
-              )}
-              {platforms.length > 0 && (
-                <div class="sidebar-block">
-                  <span class="sidebar-label">Platforms</span>
-                  <ul class="sidebar-list">
-                    {platforms.map((p) => (
-                      <li>
-                        {p.name}
-                        {p.played && <span class="sidebar-played" title="Played on this platform">&#x2713;</span>}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {release && (
-                <div class="sidebar-block">
-                  <span class="sidebar-label">Released</span>
-                  <span class="sidebar-value">{release}</span>
-                </div>
-              )}
-              {price && (
-                <div class="sidebar-block">
-                  <span class="sidebar-label">Price</span>
-                  <span class="sidebar-value">{price}</span>
-                </div>
-              )}
-            </>
-          )}
+
+        <div class="rf-share">
+          <span class="rf-share-label">Share</span>
+          <LikeButton client:load slug={currentSlug} />
         </div>
+      </div>
+
+      <aside class="rf-sidebar" aria-label="Review details">
+        {gameInfo.length > 0 && (
+          <section class="rf-box">
+            <h2 class="rf-box-label">Game info</h2>
+            <dl class="rf-rows">
+              {gameInfo.map((row) => (
+                <div><dt>{row.label}</dt><dd>{row.value}</dd></div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        {howIPlayed.length > 0 && (
+          <section class="rf-box rf-box-played">
+            <h2 class="rf-box-label">How I played</h2>
+            <dl class="rf-rows rf-rows-grid">
+              {howIPlayed.map((row) => (
+                <div><dt>{row.label}</dt><dd>{row.value}</dd></div>
+              ))}
+            </dl>
+          </section>
+        )}
+
+        {specs.length > 0 && (
+          <section class="rf-box rf-box-specs">
+            <h2 class="rf-box-label">System specs</h2>
+            <dl class="rf-rows">
+              {specs.map((row) => (
+                <div><dt>{row.label}</dt><dd>{row.value}</dd></div>
+              ))}
+            </dl>
+          </section>
+        )}
+
       </aside>
     </div>
   </article>
 
-  <div class="like-bar">
-    <LikeButton client:load slug={currentSlug} />
-  </div>
-
-  {comments && threadId && <CommentsWidget client:load thread={threadId} />}
+  <section class:list={["rf-bottom", { "rf-bottom-solo": !(comments && threadId) }]} aria-label="Discussion and newsletter">
+    {comments && threadId && <CommentsWidget client:load thread={threadId} />}
+    <SubscribeWidget client:load />
+  </section>
 </BaseLayout>

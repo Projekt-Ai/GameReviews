@@ -1,195 +1,248 @@
 ---
 import { Image } from "astro:assets";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import FileTitle from "../components/FileTitle.astro";
 import "../styles/pages/home.css";
-import { formatDate, formatGenreLine, getGotyReviews, getVisibleReviews } from "../lib/content";
+import {
+  formatGenreLine,
+  formatMonthYear,
+  getGotyReviews,
+  getVisibleBossFeatures,
+  getVisibleExcited,
+  getVisibleReviews,
+  isInProgressReview,
+} from "../lib/content";
 import { fallbackCardImage, getImageAsset } from "../lib/image-assets";
+import { getFileNumbers, padFileNumber, reviewAccent } from "../lib/review-extras";
 
-const [reviews, gotyCandidates] = await Promise.all([getVisibleReviews(), getGotyReviews()]);
+const [reviews, gotyCandidates, bossFeatures, excitedPosts] = await Promise.all([
+  getVisibleReviews(),
+  getGotyReviews(),
+  getVisibleBossFeatures(),
+  getVisibleExcited(),
+]);
+
+// --- Hero: the single review marked highlight: true ---
+const highlightReview = reviews.find((r) => r.data.highlight) ?? null;
+
+// --- Save Files: the 3 most recently published reviews, padded with empty slots ---
+// The Year's Highlight is a pick, not "the newest", so it isn't excluded here even if it's in the hero.
+// Shown oldest-first so the latest save lands just above the empty slot; each keeps its own FILE number.
+const SAVE_SLOT_COUNT = 4;
+const FILLED_SLOT_MAX = 3;
+const saveFiles = reviews
+  .filter((r) => !isInProgressReview(r))
+  .slice(0, FILLED_SLOT_MAX)
+  .reverse();
+const emptySlotCount = Math.max(0, SAVE_SLOT_COUNT - saveFiles.length);
+
+// tab color comes from the shared helper so a review has the same color here, on Save Files and on its page
+const fileNumbers = await getFileNumbers(reviews);
+function slotColor(entry) {
+  return reviewAccent(entry, fileNumbers.get(entry.slug));
+}
+
+// --- Side Quests: newest spoiler-safe boss feature + newest I'm Excited post ---
+// "Light" matches the default spoiler setting in public/js/boss-spoiler-filter.js
+const sideBoss = bossFeatures.find((b) => b.data.spoilerLevel === "Light") ?? null;
+const sideExcited = excitedPosts[0] ?? null;
+
+// --- Hall of Fame: carousel of past picks on the left, pinned latest pick on the right ---
 const gotyAscending = [...gotyCandidates].sort((a, b) => (a.data.gotyYear ?? 0) - (b.data.gotyYear ?? 0));
 const gotyDescending = [...gotyCandidates].sort((a, b) => (b.data.gotyYear ?? 0) - (a.data.gotyYear ?? 0));
-// most recent year's pick is always the "Pinned" card; everything else goes into the carousel
+// most recent year's pick is always the pinned card; everything else goes into the carousel
 const pinned = gotyDescending[0];
 const slideshowPool = gotyAscending.filter((entry) => entry.slug !== pinned?.slug);
 // fallback to gotyAscending when there's only one year (pool would otherwise be empty)
 const slideshow = slideshowPool.length > 0 ? slideshowPool.slice(0, 3) : gotyAscending.slice(0, 3);
-const recent = reviews.slice(0, 4);
-const highlightReview = reviews.find(r => r.data.highlight) ?? null;
 
-// returns "Archive" as a safety net so the GOTY card never renders with an empty platform list
-function playedPlatforms(platforms = []) {
-  return platforms.length > 0 ? platforms : [{ name: "Archive", played: false }];
+function playedPlatform(platforms = []) {
+  return platforms.find((p) => p.played)?.name ?? platforms[0]?.name ?? null;
 }
 
+const heroStats = highlightReview
+  ? [
+      { label: "Cleared", value: formatMonthYear(highlightReview.data.pubDate) },
+      { label: "Played on", value: playedPlatform(highlightReview.data.platforms) },
+      { label: "Genre", value: highlightReview.data.genres?.[0] },
+    ].filter((stat) => stat.value)
+  : [];
 ---
 
-<BaseLayout mainClass="home-main" variantFonts>
-  {slideshow.length > 0 && (
-    
-    <section class="goty-spotlight">
-      <p class="goty-eyebrow">Game of the Year &middot; My Picks</p>
-
-      <div class="goty-layout">
-        <div class="goty-carousel-wrap">
-          <div class="goty-slider-wrap" data-goty-slider-wrap data-default-index="0">
-            <div class="goty-slider" data-goty-slider aria-label="Game of the Year slideshow">
-              {slideshow.map((post) => (
-                <div class="goty-slide">
-                  <article class={`featured article goty year-${post.data.gotyYear}`}>
-                    <div class="article-background">
-                      <Image loading="eager" src={getImageAsset(post.data.heroImage, fallbackCardImage)} alt={post.data.title} />
-                    </div>
-                    <div class="article-overlay"></div>
-                    <div class={`ribbon year-${post.data.gotyYear}`}>
-                      <span class="ribbon-text">{post.data.gotyYear}</span>
-                    </div>
-                    <div class="article-content">
-                      <p class="article-label">My Game of the Year {post.data.gotyYear}</p>
-                      <h2 class="article-title">{post.data.title}</h2>
-                      <p class="article-meta">
-                        {playedPlatforms(post.data.platforms).map((platform, index) => (
-                          <>
-                            <span class={platform.played ? "my-platform" : undefined}>{platform.name}</span>
-                            {index < playedPlatforms(post.data.platforms).length - 1 && <span class="platform-separator"> / </span>}
-                          </>
-                        ))}
-                      </p>
-                      <p class="article-meta">{formatGenreLine(post.data.genres, post.data.release)}</p>
-                      <p class="article-blurb">{post.data.blurb || post.data.description}</p>
-                      <a href={`/reviews/${post.slug}/`} class="read-more">Read More</a>
-                    </div>
-                    <p class="image-credit">{post.data.imageCredit || ""}</p>
-                  </article>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div class="goty-controls">
-            <div class="goty-dots">
-              {slideshow.map((post, index) => (
-                <button
-                  type="button"
-                  class={`goty-dot${index === 0 ? " is-active" : ""}`}
-                  data-goty-dot
-                  data-goty-index={index}
-                  aria-label={`Go to ${post.data.title}`}
-                ></button>
-              ))}
-            </div>
-            <div class="goty-arrow-group">
-              <button type="button" class="goty-arrow" data-goty-prev aria-label="Previous slide">&lsaquo;</button>
-              <button type="button" class="goty-arrow" data-goty-next aria-label="Next slide">&rsaquo;</button>
-            </div>
-          </div>
+<BaseLayout mainClass="home-main">
+  <div class="home-shell">
+    {highlightReview && (
+      <section class="home-hero" aria-label="Main Quest">
+        <div class="hero-banner">
+          <Image
+            loading="eager"
+            widths={[800, 1240, 1800]}
+            sizes="(max-width: 1290px) 100vw, 1240px"
+            src={getImageAsset(highlightReview.data.heroImage, fallbackCardImage)}
+            alt=""
+          />
+          {highlightReview.data.imageCredit && <p class="hero-credit">{highlightReview.data.imageCredit}</p>}
         </div>
 
-        {pinned && (
-          <div class="goty-pin" aria-label="Pinned Game of the Year">
-            <article class={`featured article goty year-${pinned.data.gotyYear}`}>
-              <div class="article-background">
-                <Image loading="eager" src={getImageAsset(pinned.data.heroImage, fallbackCardImage)} alt={pinned.data.title} />
-              </div>
-              <div class="article-overlay"></div>
-              <div class={`ribbon year-${pinned.data.gotyYear}`}>
-                <span class="ribbon-text">{pinned.data.gotyYear}</span>
-              </div>
-              <div class="article-content">
-                <p class="article-label">Pinned Pick</p>
-                <h2 class="article-title">{pinned.data.title}</h2>
-                <p class="article-meta">
-                  {playedPlatforms(pinned.data.platforms).map((platform, index) => (
-                    <>
-                      <span class={platform.played ? "my-platform" : undefined}>{platform.name}</span>
-                      {index < playedPlatforms(pinned.data.platforms).length - 1 && <span class="platform-separator"> / </span>}
-                    </>
-                  ))}
-                </p>
-                <p class="article-meta">{formatGenreLine(pinned.data.genres, pinned.data.release)}</p>
-                <p class="article-blurb">{pinned.data.blurb || pinned.data.description}</p>
-                <a href={`/reviews/${pinned.slug}/`} class="read-more">Read More</a>
-              </div>
-              <p class="image-credit">{pinned.data.imageCredit || ""}</p>
-            </article>
-          </div>
-        )}
-      </div>
-    </section>
-  )}
+        <div class="hero-card">
+          <span class="hero-stamp" aria-hidden="true">Cleared</span>
+          <p class="kk-chip chip-coral">Main Quest &middot; {highlightReview.data.pubDate.getFullYear()}</p>
+          <h1 class="hero-title">{highlightReview.data.title}</h1>
+          <p class="hero-hook">{highlightReview.data.headline ?? highlightReview.data.blurb ?? highlightReview.data.description}</p>
 
-  <div class="content-and-sidebar">
-    <div class="content-column">
-      <section class="site-intro">
-        <p class="intro-eyebrow">Summary</p>
-        <blockquote class="site-intro-lede">
-          I was tired of only talking with people about the games I hate, and I wanted a place to write about the ones I love. This is that place.
-        </blockquote>
-        <div class="site-intro-text">
-          <p>
-            I'm not a professional critic. I would hesitate to say I'm trying to be. I'm trying to write pieces
-            that are worth reading six months after a game comes out, because most of what I have to say
-            doesn't arrive until I've had time to sit with it.
-          </p>
-          <p>
-            Most of what I play is some form of RPG, action or otherwise. I enjoy when the medium is used to
-            express something — a concept, a feeling, even just a person finding their family.
-            I have a high tolerance for slow starts and a low tolerance for bad final acts.
-          </p>
-          <p>
-            Everything on this site is written from direct experience. A <strong>review</strong> is long-form and first-person — my raw take, no scores.
-            A <strong>boss feature</strong> is a close reading of one fight: mechanics, mood, and what the encounter says about the game around it.
-          </p>
+          {heroStats.length > 0 && (
+            <dl class="hero-stats">
+              {heroStats.map((stat) => (
+                <div class="hero-stat">
+                  <dt>{stat.label}</dt>
+                  <dd>{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+
+          <a href={`/reviews/${highlightReview.slug}/`} class="kk-button">Read the review <span aria-hidden="true">&rarr;</span></a>
         </div>
       </section>
+    )}
 
-      <div class="feature-recents-stack">
-        {highlightReview && (
-          <section class="year-highlight">
-            <p class="section-eyebrow">Year's Highlight</p>
-            <a href={`/reviews/${highlightReview.slug}/`} class="highlight-panel">
-              <div class="highlight-image-shell">
-                <div class="highlight-image">
-                  <Image loading="eager" src={getImageAsset(highlightReview.data.heroImage, fallbackCardImage)} alt={highlightReview.data.title} />
-                </div>
+    <div class="home-columns">
+      <section class="save-files" aria-labelledby="save-files-heading">
+        <div class="home-section-head">
+          <h2 id="save-files-heading" class="home-section-title">Save Files</h2>
+          <p class="home-section-hint">Select a file</p>
+        </div>
+
+        <div class="save-panel">
+          {saveFiles.map((post, index) => (
+            <a href={`/reviews/${post.slug}/`} class="save-slot" style={`--slot-color: ${slotColor(post)}`}>
+              <div class="slot-tab">
+                <span class="slot-tab-label">File</span>
+                <span class="slot-tab-number">{padFileNumber(fileNumbers.get(post.slug))}</span>
               </div>
-              <div class="highlight-content">
-                <span class="highlight-tag">{highlightReview.data.genres?.[0]}</span>
-                <h2 class="highlight-title">{highlightReview.data.headline ?? highlightReview.data.title}</h2>
-                <p class="highlight-game">{highlightReview.data.title}</p>
-                <p class="highlight-blurb">{highlightReview.data.blurb ?? highlightReview.data.description}</p>
-                <span class="highlight-cta">Read Review &rarr;</span>
+              <div class="slot-thumb">
+                <Image widths={[220, 440]} sizes="220px" src={getImageAsset(post.data.heroImage, fallbackCardImage)} alt="" />
+              </div>
+              <div class="slot-body">
+                <div class="slot-head">
+                  <h3 class="slot-title"><FileTitle title={post.data.title} /></h3>
+                  <time class="slot-date" datetime={post.data.pubDate.toISOString()}>{formatMonthYear(post.data.pubDate)}</time>
+                </div>
+                <p class="slot-hook">{post.data.blurb ?? post.data.description}</p>
+                <p class="slot-meta">
+                  <span class="slot-cleared">&#9733; Cleared</span>
+                  {playedPlatform(post.data.platforms) && <span>{playedPlatform(post.data.platforms)}</span>}
+                  <span class="slot-load" aria-hidden="true">&#9654; Load</span>
+                </p>
               </div>
             </a>
-          </section>
-        )}
+          ))}
+          {Array.from({ length: emptySlotCount }, () => (
+            <div class="save-slot-empty" aria-hidden="true">&mdash; Empty slot &mdash;</div>
+          ))}
+        </div>
 
-        <section class="recent-articles">
-          <div class="section-header">
-            <h2 class="section-title">Recent</h2>
-            <a href="/reviews/" class="section-link">View All &rarr;</a>
+        <a href="/reviews/" class="home-more-link">Every save file &rarr;</a>
+      </section>
+
+      {(sideBoss || sideExcited) && (
+        <section class="side-quests" aria-labelledby="side-quests-heading">
+          <div class="home-section-head">
+            <h2 id="side-quests-heading" class="home-section-title">Side Quests</h2>
           </div>
 
-          <div class="recents-list">
-            {recent.map((post, index) => (
-              <a href={`/reviews/${post.slug}/`} class={`recent-item recent-item-${index + 1}`}>
-                <div class="recent-thumb">
-                  <Image src={getImageAsset(post.data.heroImage, fallbackCardImage)} alt={post.data.title} />
-                </div>
-                <div class="recent-content">
-                  <div class="recent-time">
-                    <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
-                  </div>
-                  <h3 class="recent-title">{post.data.title}</h3>
-                  <p class="recent-excerpt">{post.data.description}</p>
+          <div class="side-quest-stack">
+            {sideBoss && (
+              <a href={`/bossfeatures/${sideBoss.slug}/`} class="quest-card quest-boss">
+                <Image widths={[400, 800]} sizes="(max-width: 900px) 100vw, 400px" src={getImageAsset(sideBoss.data.heroImage, fallbackCardImage)} alt="" />
+                <div class="quest-caption">
+                  <p class="kk-chip chip-orange">Boss Feature &middot; {sideBoss.data.title}</p>
+                  <p class="quest-hook">{sideBoss.data.blurb ?? sideBoss.data.description}</p>
                 </div>
               </a>
-            ))}
+            )}
+
+            {sideExcited && (
+              <a href={`/im-excited/${sideExcited.slug}/`} class="quest-card quest-excited">
+                <p class="kk-chip chip-green">
+                  I'm Excited &middot; {sideExcited.data.title} &middot; {formatMonthYear(sideExcited.data.pubDate)}
+                </p>
+                <p class="quest-hook quest-hook-large">{sideExcited.data.blurb ?? sideExcited.data.description}</p>
+              </a>
+            )}
           </div>
         </section>
-
-      </div>
+      )}
     </div>
 
+    {pinned && (
+      <section class="hall-of-fame" aria-labelledby="hall-of-fame-heading">
+        <div class="home-section-head">
+          <h2 id="hall-of-fame-heading" class="home-section-title">Hall of Fame</h2>
+        </div>
+
+        <div class="hof-layout">
+          {slideshow.length > 0 && slideshow.some((post) => post.slug !== pinned.slug) && (
+            <div class="goty-carousel-wrap">
+              <div class="goty-slider-wrap" data-goty-slider-wrap data-default-index="0">
+                <div class="goty-slider" data-goty-slider aria-label="Past Game of the Year picks">
+                  {slideshow.map((post) => (
+                    <div class="goty-slide">
+                      <a href={`/reviews/${post.slug}/`} class={`hof-card year-${post.data.gotyYear}`}>
+                        <Image widths={[450, 900]} sizes="(max-width: 900px) 100vw, 450px" src={getImageAsset(post.data.heroImage, fallbackCardImage)} alt="" />
+                        <div class={`hof-ribbon year-${post.data.gotyYear}`} aria-hidden="true"><span>{post.data.gotyYear}</span></div>
+                        <div class="hof-caption">
+                          <p class="hof-label">My Game of the Year {post.data.gotyYear}</p>
+                          <h3 class="hof-title hof-title-small">{post.data.title}</h3>
+                          <p class="hof-hook">{post.data.blurb ?? post.data.description}</p>
+                        </div>
+                      </a>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div class="goty-controls">
+                <div class="goty-dots">
+                  {slideshow.map((post, index) => (
+                    <button
+                      type="button"
+                      class={`goty-dot${index === 0 ? " is-active" : ""}`}
+                      data-goty-dot
+                      data-goty-index={index}
+                      aria-label={`Go to ${post.data.title}`}
+                    ></button>
+                  ))}
+                </div>
+                <div class="goty-arrow-group">
+                  <button type="button" class="goty-arrow" data-goty-prev aria-label="Previous slide">&lsaquo;</button>
+                  <button type="button" class="goty-arrow" data-goty-next aria-label="Next slide">&rsaquo;</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <a href={`/reviews/${pinned.slug}/`} class={`hof-card hof-pinned year-${pinned.data.gotyYear}`}>
+            <Image loading="eager" widths={[700, 1400]} sizes="(max-width: 900px) 100vw, 780px" src={getImageAsset(pinned.data.heroImage, fallbackCardImage)} alt="" />
+            <div class={`hof-ribbon year-${pinned.data.gotyYear}`} aria-hidden="true"><span>{pinned.data.gotyYear}</span></div>
+            <div class="hof-caption">
+              <p class="kk-chip chip-gold">Pinned &middot; My {pinned.data.gotyYear} pick</p>
+              <h3 class="hof-title">{pinned.data.title}</h3>
+              <p class="hof-meta">{formatGenreLine(pinned.data.genres, pinned.data.release)}</p>
+              <p class="hof-hook">{pinned.data.blurb ?? pinned.data.description}</p>
+            </div>
+            {pinned.data.imageCredit && <p class="hof-credit">{pinned.data.imageCredit}</p>}
+          </a>
+        </div>
+      </section>
+    )}
+
+    <section class="home-quote" aria-label="About this site">
+      <blockquote>
+        I was tired of only talking with people about the games I hate, and I wanted a place to write about the ones I love.
+      </blockquote>
+      <a href="/about/" class="home-more-link">About Kat &rarr;</a>
+    </section>
   </div>
 
   <script is:inline src="/js/home-goty-slider.js"></script>

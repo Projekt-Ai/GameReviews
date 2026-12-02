@@ -1,29 +1,57 @@
 ---
+// Search ("Codex"). The index is built here; SearchFilters renders the page and filters it in the browser.
+// Boss features carry their game + spoiler level so the Codex can follow the reader's Bestiary settings.
 import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/components/kk-page.css";
 import "../styles/pages/search.css";
 import SearchFilters from "../components/search/SearchFilters";
 import { formatMonthYear, getVisibleBossFeatures, getVisibleExcited, getVisibleReviews } from "../lib/content";
+import { getFileNumbers, padFileNumber } from "../lib/review-extras";
 
 const [reviews, bossfeatures, excited] = await Promise.all([getVisibleReviews(), getVisibleBossFeatures(), getVisibleExcited()]);
-const searchIndex = [...reviews, ...bossfeatures, ...excited]
-  .map((entry) => ({
-    title: entry.data.title,
-    description: entry.data.description,
-    blurb: entry.data.blurb ?? "",
-    type: "game" in entry.data ? "Boss Feature" : "status" in entry.data ? "I'm Excited" : "Review",
-    url: `/${"game" in entry.data ? "bossfeatures" : "status" in entry.data ? "im-excited" : "reviews"}/${entry.slug}/`,
-    date: formatMonthYear(entry.data.pubDate),
-    genres: (entry.data.genres ?? []).join(", "),
-    platforms: (entry.data.platforms ?? []).map((p: { name: string }) => p.name).join(", "),
-  }))
-  .sort((a, b) => a.title.localeCompare(b.title));
+const fileNumbers = await getFileNumbers(reviews);
+const SPOILER_LEVELS = ["Light", "Mild", "Heavy", "Finale"];
+
+// fields every result has, whatever collection it came from
+const base = (entry: { data: Record<string, any> }) => ({
+  title: entry.data.title,
+  description: entry.data.description,
+  blurb: entry.data.blurb ?? "",
+  date: formatMonthYear(entry.data.pubDate),
+  genres: (entry.data.genres ?? []).join(", "),
+  platforms: (entry.data.platforms ?? []).map((p: { name: string }) => p.name).join(", "),
+});
+
+const searchIndex = [
+  ...reviews.map((entry) => ({
+    ...base(entry),
+    kind: "review",
+    type: "Review",
+    url: `/reviews/${entry.slug}/`,
+    tab: padFileNumber(fileNumbers.get(entry.slug)),
+    meta: [...(entry.data.genres ?? []).slice(0, 3), entry.data.gotyYear && `GOTY ${entry.data.gotyYear}`].filter(Boolean),
+  })),
+  ...bossfeatures.map((entry) => ({
+    ...base(entry),
+    kind: "boss",
+    type: "Boss Feature",
+    url: `/bossfeatures/${entry.slug}/`,
+    game: entry.data.game,
+    level: SPOILER_LEVELS.indexOf(entry.data.spoilerLevel) + 1,
+    meta: [entry.data.game, entry.data.bossType, `${entry.data.spoilerLevel} spoilers`],
+  })),
+  ...excited.map((entry) => ({
+    ...base(entry),
+    kind: "excited",
+    type: "I'm Excited",
+    url: `/im-excited/${entry.slug}/`,
+    meta: [entry.data.status, (entry.data.genres ?? []).join(", ")].filter(Boolean),
+  })),
+].sort((a, b) => a.title.localeCompare(b.title));
 ---
 
-<BaseLayout title="Search" description="Search reviews and boss features." mainClass="search-page">
-  <section class="search-head" aria-labelledby="search-title">
-    <p class="search-eyebrow">Kat's Kronicles / Index</p>
-    <h1 class="search-title" id="search-title">Search the archive</h1>
-  </section>
-
-  <SearchFilters client:load searchIndex={searchIndex} />
+<BaseLayout title="Search" description="Search reviews, boss features and first impressions." mainClass="kk-main">
+  <div class="kk-shell">
+    <SearchFilters client:load searchIndex={searchIndex} />
+  </div>
 </BaseLayout>

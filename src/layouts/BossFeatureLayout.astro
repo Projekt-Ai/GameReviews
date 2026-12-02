@@ -1,16 +1,25 @@
 ---
-// Layout for boss fight essay pages. Differs from ReviewLayout: no related-reviews sidebar,
-// no reading time — instead has a boss info card, verdict section, and tone-styled tags.
+// Boss feature page ("encounter file"). Shares the review page's frame (review-file.css: hero, body grid,
+// sidebar boxes, share row, Discussion + newsletter) and adds boss-specific pieces from article-extras.css:
+// spoiler notice, encounter box, phase tracker and the other body blocks written in boss feature MDX.
+//
+// Spoiler protection: Mild and above show a notice; Heavy and Finale also cover the hero image. Both
+// clear themselves when the reader's Bestiary settings (localStorage "bossSpoilerSettings") already
+// allow this level for this game.
 import { Image } from "astro:assets";
 import BaseLayout from "./BaseLayout.astro";
 import CommentsWidget from "../components/comments/CommentsWidget";
 import LikeButton from "../components/LikeButton";
-import "../styles/layouts/boss-feature.css";
-import "../styles/layouts/review-post.css";
+import SubscribeWidget from "../components/SubscribeWidget";
 import "../styles/components/comments.css";
-import { formatDate } from "../lib/content";
+import "../styles/components/subscribe.css";
+import "../styles/layouts/review-file.css";
+import "../styles/layouts/article-extras.css";
+import { formatDate, getVisibleReviews } from "../lib/content";
 import { getImageAsset } from "../lib/image-assets";
+import { getFileNumbers, padFileNumber, reviewAccent } from "../lib/review-extras";
 
+const { entry, readingTime } = Astro.props;
 const {
   title,
   description,
@@ -29,19 +38,26 @@ const {
   blurb,
   tags = [],
   comments = false,
-  threadId,
-  currentSlug,
-} = Astro.props;
+  stamp = "Defeated",
+} = entry.data;
+const currentSlug = entry.slug;
+const threadId = entry.slug;
 
 const heroSrc = getImageAsset(heroImage);
 const pageTitle = `${title} | Boss Feature`;
-const verdictToneClass = verdictTone ? `bf-verdict-${verdictTone}` : "";
 // 1-4 = Light/Mild/Heavy/Finale; matches the settings in public/js/boss-spoiler-filter.js
-const spoilerRank = ["Light", "Mild", "Heavy", "Finale"].indexOf(spoilerLevel) + 1;
+const SPOILER_LEVELS = ["Light", "Mild", "Heavy", "Finale"];
+const spoilerRank = SPOILER_LEVELS.indexOf(spoilerLevel) + 1;
 const showSpoilerNotice = spoilerRank >= 2;
 const coverHero = spoilerRank >= 3 && Boolean(heroSrc);
 
-const canonicalUrl = currentSlug ? new URL(`/bossfeatures/${currentSlug}/`, "https://katkronicles.com").href : undefined;
+// the game's review, if it has one: links the Encounter box and borrows its accent color
+const reviews = await getVisibleReviews();
+const fileNumbers = await getFileNumbers(reviews);
+const gameReview = reviews.find((r) => r.data.title.toLowerCase() === String(game).toLowerCase()) ?? null;
+const accent = gameReview ? reviewAccent(gameReview, fileNumbers.get(gameReview.slug)) : "#ff9a3d";
+
+const canonicalUrl = new URL(`/bossfeatures/${currentSlug}/`, "https://katkronicles.com").href;
 const heroImageUrl = heroSrc ? new URL(typeof heroSrc === "string" ? heroSrc : heroSrc.src, "https://katkronicles.com").href : undefined;
 
 const jsonLd = {
@@ -52,87 +68,157 @@ const jsonLd = {
   "publisher": { "@type": "Organization", "name": "Kat's Kronicles", "url": "https://katkronicles.com" },
   "datePublished": pubDate.toISOString(),
   "description": description,
-  ...(canonicalUrl ? { "url": canonicalUrl } : {}),
+  "url": canonicalUrl,
   ...(heroImageUrl ? { "image": heroImageUrl } : {}),
-  "about": {
-    "@type": "VideoGame",
-    "name": game,
-  },
+  "about": { "@type": "VideoGame", "name": game },
 };
 
-// manually maintained — each key maps to a CSS colour class defined in boss-feature.css
-const tagClasses = {
-  memorable: "bf-tag-memorable",
-  fair: "bf-tag-fair",
-  spectacle: "bf-tag-spectacle",
-  punishing: "bf-tag-punishing",
-  narrative: "bf-tag-narrative",
-  unfair: "bf-tag-unfair",
-  forgettable: "bf-tag-forgettable",
+// Final Take tag colors; unknown tags get the neutral style
+const TAG_TONES = {
+  memorable: "good",
+  fair: "good",
+  spectacle: "spectacle",
+  narrative: "spectacle",
+  punishing: "bad",
+  unfair: "bad",
+  forgettable: "muted",
 };
+const toneLabel = { positive: "good", negative: "bad", mixed: "mixed" };
+const byline = ["By Kat", hoursIn].filter(Boolean).join(" · ");
 ---
 
-<BaseLayout title={pageTitle} description={description} image={heroSrc || undefined} bodyClass="boss-feature" variantFonts jsonLd={jsonLd}>
-  {showSpoilerNotice && (
-    <div class="bf-spoiler-notice" role="note" data-spoiler-notice>
-      <span class="bf-spoiler-notice-icon" aria-hidden="true">!</span>
-      <p class="bf-spoiler-notice-text">
-        <strong>Spoiler level: {spoilerLevel}</strong>
-        {hoursIn && <span> &middot; {hoursIn}</span>}
-        <span> &middot; </span>
-        <a href="/bossfeatures/#spoiler-settings">Change spoiler settings</a>
-      </p>
-    </div>
-  )}
-
-  <section class="bf-hero">
-    {heroSrc && (
-      <div class="bf-hero-img" id="bf-hero-img" hidden={coverHero}>
-        <Image src={heroSrc} alt="" loading="eager" />
+<BaseLayout
+  title={pageTitle}
+  description={description}
+  image={heroSrc || undefined}
+  bodyClass="boss-feature review-file"
+  mainClass="review-file-main"
+  jsonLd={jsonLd}
+  showSubscribe={false}
+>
+  <article class="rf ax-boss" style={`--rf-accent: ${accent}`}>
+    {showSpoilerNotice && (
+      <div class="ax-spoiler-notice" role="note" data-spoiler-notice data-comfort={spoilerRank}>
+        <span class="ax-spoiler-icon" aria-hidden="true">!</span>
+        <p>
+          <strong>{spoilerLevel} spoilers</strong>
+          {hoursIn && <span> &middot; {hoursIn}</span>}
+          <span> &middot; </span>
+          <a href="/bossfeatures/#spoiler-settings">Change spoiler settings</a>
+        </p>
       </div>
     )}
-    {coverHero && (
-      <div class="bf-hero-cover" data-hero-cover>
-        <span class="bf-hero-cover-label">Image hidden: {spoilerLevel} spoilers</span>
-        <button type="button" class="bf-hero-reveal" aria-expanded="false" aria-controls="bf-hero-img" data-hero-reveal>
-          Reveal image
-        </button>
-      </div>
-    )}
-    <div class="bf-hero-bg"></div>
-    <div class="bf-hero-lines" aria-hidden="true"></div>
-    <div class="bf-hero-vignette" aria-hidden="true"></div>
 
-    <div class="bf-hero-content">
-      <div class="bf-boss-tag">Boss Feature</div>
-      <p class="bf-hero-game">{game}</p>
-      <h1 class="bf-hero-title">{title}</h1>
-      {blurb && <p class="bf-hero-subtitle">{blurb}</p>}
-      <div class="bf-hero-meta">
-        <span class="bf-hero-meta-item">By KAT</span>
-        {hoursIn && (
-          <>
-            <span class="bf-hero-meta-sep" aria-hidden="true"></span>
-            <span class="bf-hero-meta-item">{hoursIn}</span>
-          </>
-        )}
-        {chapter && (
-          <>
-            <span class="bf-hero-meta-sep" aria-hidden="true"></span>
-            <span class="bf-hero-meta-item">{chapter}</span>
-          </>
-        )}
-        <span class="bf-hero-meta-sep" aria-hidden="true"></span>
-        <span class="bf-hero-meta-item">
+    <header class="rf-hero">
+      {heroSrc && (
+        <div class="rf-hero-bg" id="ax-hero-img" aria-hidden="true" hidden={coverHero}>
+          <Image src={heroSrc} alt="" loading="eager" widths={[960, 1600, 2400]} sizes="100vw" />
+        </div>
+      )}
+      {coverHero && (
+        <div class="ax-hero-cover" data-hero-cover>
+          <span class="ax-hero-cover-label">Image hidden &middot; {spoilerLevel} spoilers</span>
+          <button type="button" class="ax-hero-reveal" aria-expanded="false" aria-controls="ax-hero-img" data-hero-reveal>
+            Reveal image
+          </button>
+        </div>
+      )}
+      <div class="rf-hero-inner">
+        <p class="rf-eyebrow">
+          <span>Bestiary</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>{game}</span>
+          {chapter && (
+            <>
+              <span aria-hidden="true">&middot;</span>
+              <span>{chapter}</span>
+            </>
+          )}
+          <span aria-hidden="true">&middot;</span>
           <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
-        </span>
+          {readingTime && (
+            <>
+              <span aria-hidden="true">&middot;</span>
+              <span>{readingTime} min read</span>
+            </>
+          )}
+        </p>
+        <h1 class="rf-title">{title}</h1>
+        {blurb && <p class="rf-headline">{blurb}</p>}
+        <p class="rf-byline">{byline}</p>
+        <ul class="rf-chips" aria-label="Encounter tags">
+          <li>{bossType}</li>
+          <li class="ax-chip-level" data-comfort={spoilerRank}>{spoilerLevel} spoilers</li>
+        </ul>
+        {stamp && <span class="rf-stamp ax-stamp" aria-hidden="true">{stamp}</span>}
       </div>
+      {imageCredit && <p class="rf-credit">{imageCredit}</p>}
+    </header>
+
+    <div class="rf-body rf-body-no-related">
+      <div class="rf-prose prose ax-prose">
+        <slot />
+
+        {verdictText && (
+          <section class="rf-verdict" aria-labelledby="ax-take-title">
+            <p class="rf-box-label">Final take</p>
+            {verdict && <h2 class="rf-verdict-title" id="ax-take-title">{verdict}</h2>}
+            {!verdict && <h2 class="sr-only" id="ax-take-title">Final take</h2>}
+            <div class="rf-verdict-body"><p>{verdictText}</p></div>
+            {tags.length > 0 && (
+              <ul class="ax-tags" aria-label="Tags">
+                {tags.map((tag) => <li class={`ax-tag ax-tag-${TAG_TONES[tag.toLowerCase()] ?? "neutral"}`}>{tag}</li>)}
+              </ul>
+            )}
+          </section>
+        )}
+
+        <div class="rf-share">
+          <span class="rf-share-label">Share</span>
+          <LikeButton client:load slug={currentSlug} />
+        </div>
+      </div>
+
+      <aside class="rf-sidebar" aria-label="Encounter details">
+        <section class="rf-box ax-box-encounter">
+          <h2 class="rf-box-label">Encounter</h2>
+          <dl class="rf-rows">
+            <div>
+              <dt>Game</dt>
+              <dd>
+                {gameReview
+                  ? <a href={`/reviews/${gameReview.slug}/`} class="ax-game-link">{game} <span class="ax-file-ref">File {padFileNumber(fileNumbers.get(gameReview.slug))}</span></a>
+                  : game}
+              </dd>
+            </div>
+            <div><dt>Type</dt><dd>{bossType}</dd></div>
+            {chapter && <div><dt>Chapter</dt><dd>{chapter}</dd></div>}
+            {hoursIn && <div><dt>When</dt><dd>{hoursIn}</dd></div>}
+            {attempts !== undefined && <div><dt>Attempts</dt><dd>{attempts}</dd></div>}
+            <div><dt>Spoilers</dt><dd class="ax-level-text" data-comfort={spoilerRank}>{spoilerLevel}</dd></div>
+          </dl>
+        </section>
+
+        {verdict && (
+          <section class:list={["rf-box", "ax-box-verdict", verdictTone && `ax-tone-${toneLabel[verdictTone]}`]}>
+            <h2 class="rf-box-label">Verdict</h2>
+            <p class="ax-verdict-word">{verdict}</p>
+          </section>
+        )}
+
+        <a href="/bossfeatures/" class="ax-back">&larr; Back to the Bestiary</a>
+      </aside>
     </div>
+  </article>
+
+  <section class:list={["rf-bottom", { "rf-bottom-solo": !(comments && threadId) }]} aria-label="Discussion and newsletter">
+    {comments && threadId && <CommentsWidget client:load thread={threadId} />}
+    <SubscribeWidget client:load />
   </section>
 
   {showSpoilerNotice && (
     <script is:inline define:vars={{ spoilerGame: game, spoilerRank }}>
-      var heroImg = document.getElementById("bf-hero-img");
+      var heroImg = document.getElementById("ax-hero-img");
       var heroCover = document.querySelector("[data-hero-cover]");
       var heroBtn = document.querySelector("[data-hero-reveal]");
 
@@ -141,6 +227,7 @@ const tagClasses = {
         if (heroCover) heroCover.remove();
       }
 
+      // the reader already opted into this level for this game in the Bestiary: no notice, no cover
       try {
         var saved = JSON.parse(localStorage.getItem("bossSpoilerSettings")) || {};
         if (typeof saved[spoilerGame] === "number" && saved[spoilerGame] >= spoilerRank) {
@@ -158,70 +245,4 @@ const tagClasses = {
       }
     </script>
   )}
-
-  <div class="bf-article-wrap">
-    <div class="bf-byline">
-      <span><strong>KAT</strong></span>
-      <span class="bf-byline-sep">&middot;</span>
-      <span>{game}</span>
-      <span class="bf-byline-sep">&middot;</span>
-      <span>Boss Feature</span>
-    </div>
-
-    <div class="bf-boss-card">
-      <div class="bf-boss-card-field">
-        <span class="bf-boss-card-label">Boss</span>
-        <span class="bf-boss-card-value">{title}</span>
-      </div>
-      <div class="bf-boss-card-field">
-        <span class="bf-boss-card-label">Game</span>
-        <span class="bf-boss-card-value">{game}</span>
-      </div>
-      <div class="bf-boss-card-field">
-        <span class="bf-boss-card-label">Type</span>
-        <span class="bf-boss-card-value">{bossType}</span>
-      </div>
-      {attempts !== undefined && (
-        <div class="bf-boss-card-field">
-          <span class="bf-boss-card-label">Attempts</span>
-          <span class="bf-boss-card-value">{attempts}</span>
-        </div>
-      )}
-      {verdict && (
-        <div class="bf-boss-card-field">
-          <span class="bf-boss-card-label">Verdict</span>
-          <span class={`bf-boss-card-value ${verdictToneClass}`}>{verdict}</span>
-        </div>
-      )}
-      {spoilerLevel && (
-        <div class="bf-boss-card-field">
-          <span class="bf-boss-card-label">Spoiler Level</span>
-          <span class="bf-boss-card-value">{spoilerLevel}</span>
-        </div>
-      )}
-    </div>
-
-    <slot />
-
-    {verdictText && (
-      <div class="bf-verdict">
-        <p class="bf-verdict-eyebrow">Final Take</p>
-        <p class="bf-verdict-text">{verdictText}</p>
-        {tags.length > 0 && (
-          <div class="bf-verdict-tags">
-            {tags.map((tag: string) => (
-              <span class={`bf-verdict-tag ${tagClasses[tag.toLowerCase() as keyof typeof tagClasses] || "bf-tag-spectacle"}`}>{tag}</span>
-            ))}
-          </div>
-        )}
-      </div>
-    )}
-  </div>
-
-  {currentSlug && (
-    <div class="like-bar">
-      <LikeButton client:load slug={currentSlug} />
-    </div>
-  )}
-  {comments && threadId && <CommentsWidget client:load thread={threadId} />}
 </BaseLayout>

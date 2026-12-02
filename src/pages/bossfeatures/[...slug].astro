@@ -1,5 +1,5 @@
 ---
-// Mirror of reviews/[...slug].astro for boss features — simpler because there's no reading time or related-reviews logic.
+// Boss feature pages. The layout reads everything it needs from the entry's frontmatter.
 import { getVisibleBossFeatures } from "../../lib/content";
 import BossFeatureLayout from "../../layouts/BossFeatureLayout.astro";
 
@@ -13,28 +13,10 @@ export async function getStaticPaths() {
 
 const { entry } = /** @type {any} */ (Astro.props);
 const { Content } = await entry.render();
+// 230 wpm average, same as reviews
+const readingTime = Math.max(1, Math.round((entry.body || "").split(/\s+/).filter(Boolean).length / 230));
 ---
 
-<BossFeatureLayout
-  title={entry.data.title}
-  description={entry.data.description}
-  pubDate={entry.data.pubDate}
-  heroImage={entry.data.heroImage}
-  imageCredit={entry.data.imageCredit}
-  game={entry.data.game}
-  bossType={entry.data.bossType}
-  attempts={entry.data.attempts}
-  verdict={entry.data.verdict}
-  verdictTone={entry.data.verdictTone}
-  verdictText={entry.data.verdictText}
-  spoilerLevel={entry.data.spoilerLevel}
-  hoursIn={entry.data.hoursIn}
-  chapter={entry.data.chapter}
-  blurb={entry.data.blurb}
-  tags={entry.data.tags}
-  comments={entry.data.comments}
-  threadId={entry.slug}
-  currentSlug={entry.slug}
->
+<BossFeatureLayout entry={entry} readingTime={readingTime}>
   <Content />
 </BossFeatureLayout>

@@ -1,0 +1,548 @@
+/* Boss feature + impressions pages: pieces on top of the shared review frame (review-file.css).
+   Also styles the body blocks written in boss feature MDX (bf-prose, bf-phase-tracker, ...). */
+
+/* spoiler level colors, matching the Bestiary's reveal scale */
+.ax-boss [data-comfort="1"] { --level-color: #4fd1c5; }
+.ax-boss [data-comfort="2"] { --level-color: #e8c96b; }
+.ax-boss [data-comfort="3"] { --level-color: #ff8a4c; }
+.ax-boss [data-comfort="4"] { --level-color: #e45fc6; }
+
+/* ---------- spoiler notice + covered hero (boss features, Mild and above) ---------- */
+
+.ax-spoiler-notice {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.8rem;
+	padding: 0.7rem 1.5rem;
+	background: repeating-linear-gradient(-45deg, #241740 0 12px, #1d1239 12px 24px);
+	border-bottom: 1px solid var(--level-color);
+	font-family: var(--font-kk-label);
+	font-size: 0.76rem;
+	letter-spacing: 0.06em;
+	color: #e4dbf4;
+}
+
+.ax-spoiler-notice p {
+	margin: 0;
+}
+
+.ax-spoiler-notice strong {
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	color: var(--level-color);
+}
+
+.ax-spoiler-notice a {
+	color: var(--rf-text);
+	text-underline-offset: 0.2em;
+}
+
+.ax-spoiler-icon {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 4px;
+	background: var(--level-color);
+	color: #1b0f30;
+	font-family: var(--font-kk-pixel);
+	font-weight: 600;
+}
+
+.ax-hero-cover {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	display: flex;
+	align-items: flex-start;
+	justify-content: flex-end;
+	gap: 0.8rem;
+	padding: 1.2rem 1.5rem;
+	background: repeating-linear-gradient(-45deg, #21153d 0 16px, #1a1033 16px 32px);
+}
+
+/* sits on the same line as the Reveal button (36px tall) */
+.ax-hero-cover-label {
+	line-height: 36px;
+	font-family: var(--font-kk-label);
+	font-size: 0.7rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--rf-muted);
+}
+
+.ax-hero-reveal {
+	height: 36px;
+	padding: 0 1rem;
+	border: 1px solid var(--rf-line);
+	border-radius: 999px;
+	background: #2a1b49;
+	color: var(--rf-text);
+	font-family: var(--font-kk-display);
+	font-size: 0.8rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.ax-hero-reveal:hover {
+	border-color: var(--rf-accent);
+}
+
+/* ---------- hero extras ---------- */
+
+.ax-boss .ax-stamp {
+	border-color: #ff6b8b;
+	color: #ff6b8b;
+}
+
+/* custom stamps (frontmatter `stamp`) stay on one line */
+.ax-stamp {
+	white-space: nowrap;
+}
+
+.ax-stamp-status {
+	border-color: var(--rf-accent);
+	color: var(--rf-accent);
+}
+
+.rf-chips .ax-chip-level {
+	border-color: var(--level-color);
+	color: var(--level-color);
+}
+
+/* ---------- sidebar boxes ---------- */
+
+.ax-game-link {
+	color: var(--rf-text);
+	text-decoration: none;
+}
+
+.ax-game-link:hover {
+	color: var(--rf-accent);
+}
+
+.ax-file-ref {
+	display: inline-block;
+	margin-left: 0.3rem;
+	padding: 0.05rem 0.35rem;
+	border-radius: 3px;
+	background: var(--rf-accent);
+	color: #1b0f30;
+	font-family: var(--font-kk-label);
+	font-size: 0.62rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	vertical-align: 0.15em;
+}
+
+.ax-level-text {
+	color: var(--level-color) !important;
+}
+
+.ax-box-verdict {
+	--tone: #e4dbf4;
+	border-left: 3px solid var(--tone);
+}
+
+.ax-box-verdict .rf-box-label {
+	color: var(--tone);
+}
+
+.ax-tone-good { --tone: #7ee0a1; }
+.ax-tone-bad { --tone: #ff6b8b; }
+.ax-tone-mixed { --tone: #e8c96b; }
+
+.ax-verdict-word {
+	margin: 0;
+	font-family: var(--font-kk-display);
+	font-size: 1.5rem;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+	line-height: 1.1;
+	color: var(--rf-text);
+}
+
+.ax-back {
+	justify-self: start;
+	font-family: var(--font-kk-display);
+	font-size: 0.82rem;
+	font-weight: 700;
+	color: var(--rf-muted);
+	text-decoration: none;
+}
+
+.ax-back:hover {
+	color: var(--rf-accent);
+}
+
+/* load status (impressions) */
+.ax-box-load .rf-box-label {
+	color: var(--stage-color);
+}
+
+.ax-load-stage {
+	margin: 0 0 0.7rem;
+	font-family: var(--font-kk-display);
+	font-size: 1.3rem;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+}
+
+.ax-load {
+	display: grid;
+	gap: 0.45rem;
+}
+
+.ax-load-track {
+	display: block;
+	height: 14px;
+	border-radius: 3px;
+	background: #140b2a;
+	border: 1px solid var(--rf-line);
+	overflow: hidden;
+}
+
+.ax-load-fill {
+	display: block;
+	height: 100%;
+	background: var(--stage-color);
+}
+
+.ax-load-text {
+	font-family: var(--font-kk-pixel);
+	font-size: 0.85rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--stage-color);
+}
+
+.ax-continue {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.9rem;
+	padding: 0.65rem 1.1rem;
+	border-radius: 999px;
+	background: #ff8fcf;
+	color: #1b0f30;
+	font-family: var(--font-kk-display);
+	font-size: 0.82rem;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.ax-continue:hover {
+	color: #1b0f30;
+	background: #ffb3de;
+}
+
+/* ---------- prose extras ---------- */
+
+.ax-hook {
+	font-family: var(--font-kk-voice);
+	font-style: italic;
+	font-weight: 600;
+	font-size: 1.3rem;
+	line-height: 1.4;
+	color: #f6d9ea;
+}
+
+/* images placed straight into the body (impressions use <Image /> on its own line) */
+.ax-prose > img,
+.ax-prose p > img {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 2em 0;
+	border-radius: 12px;
+}
+
+/* Final Take tags */
+.ax-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0.4rem 0 0.8rem;
+	padding: 0;
+	list-style: none;
+}
+
+.ax-tag {
+	padding: 0.25rem 0.55rem;
+	border-radius: 4px;
+	background: #3a2a5e;
+	color: var(--rf-text);
+	font-family: var(--font-kk-label);
+	font-size: 0.66rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ax-tag-good { background: #7ee0a1; color: #1b0f30; }
+.ax-tag-bad { background: #ff6b8b; color: #1b0f30; }
+.ax-tag-spectacle { background: #b98cff; color: #1b0f30; }
+.ax-tag-muted { background: transparent; border: 1px solid var(--rf-line); color: var(--rf-muted); }
+
+/* ---------- boss feature body blocks (written in MDX) ---------- */
+
+.rf-prose .bf-prose > :first-child {
+	margin-top: 0;
+}
+
+/* section break: a labeled rule */
+.rf-prose .bf-section-break {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	margin: 2.6em 0 1.6em;
+}
+
+.rf-prose .bf-section-break-line {
+	flex: 1;
+	height: 2px;
+	background: var(--rf-line);
+}
+
+.rf-prose .bf-section-break-label {
+	font-family: var(--font-kk-display);
+	font-size: 1.25rem;
+	font-weight: 800;
+	letter-spacing: -0.02em;
+	color: var(--rf-text);
+}
+
+/* phase tracker */
+.rf-prose .bf-phase-tracker {
+	margin: 1.6em 0 2em;
+	border: 1px solid var(--rf-line);
+	border-radius: 12px;
+	overflow: hidden;
+	background: var(--rf-card);
+}
+
+.rf-prose .bf-phase-tracker-head {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.75rem 1.1rem;
+	border-bottom: 1px solid var(--rf-line);
+	background: #1d1239;
+}
+
+.rf-prose .bf-phase-tracker-pip {
+	width: 8px;
+	height: 8px;
+	background: var(--rf-accent);
+}
+
+.rf-prose .bf-phase-tracker-title {
+	font-family: var(--font-kk-label);
+	font-size: 0.72rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--rf-accent);
+}
+
+.rf-prose .bf-phase-row {
+	display: grid;
+	grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 0.6rem 1.2rem;
+	padding: 1rem 1.1rem;
+	border-bottom: 1px solid var(--rf-line);
+}
+
+.rf-prose .bf-phase-row:last-child {
+	border-bottom: 0;
+}
+
+.rf-prose .bf-phase-num {
+	font-family: var(--font-kk-pixel);
+	font-size: 1rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--rf-accent);
+}
+
+.rf-prose .bf-phase-desc {
+	font-size: 0.98rem;
+	line-height: 1.6;
+}
+
+.rf-prose .bf-phase-desc strong {
+	display: block;
+	margin-bottom: 0.25rem;
+	font-family: var(--font-kk-display);
+	font-size: 1.02rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	color: var(--rf-text);
+}
+
+.rf-prose .bf-phase-intensity {
+	display: grid;
+	justify-items: end;
+	gap: 0.35rem;
+}
+
+.rf-prose .bf-phase-intensity-label {
+	font-family: var(--font-kk-label);
+	font-size: 0.6rem;
+	font-weight: 500;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--rf-muted);
+}
+
+.rf-prose .bf-phase-pips {
+	display: flex;
+	gap: 3px;
+}
+
+/* pressure meter: square pips, red when full, gold when half */
+.rf-prose .bf-phase-pip {
+	width: 10px;
+	height: 10px;
+	background: rgba(190, 173, 229, 0.16);
+}
+
+.rf-prose .bf-phase-pip.on {
+	background: #ff6b8b;
+}
+
+.rf-prose .bf-phase-pip.half {
+	background: #e8c96b;
+}
+
+/* pull quote */
+.rf-prose .bf-pull-quote {
+	margin: 2em 0;
+	padding: 0.2rem 0 0.2rem 1.4rem;
+	border-left: 3px solid var(--rf-accent);
+}
+
+.rf-prose .bf-pull-quote p {
+	margin: 0;
+	font-family: var(--font-kk-voice);
+	font-style: italic;
+	font-weight: 600;
+	font-size: 1.45rem;
+	line-height: 1.35;
+	color: var(--rf-text);
+}
+
+/* figure */
+.rf-prose .bf-inline-fig {
+	margin: 2em 0;
+}
+
+.rf-prose .bf-inline-fig img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 12px;
+}
+
+.rf-prose .bf-inline-fig figcaption {
+	margin-top: 0.7rem;
+	font-family: var(--font-kk-voice);
+	font-style: italic;
+	font-weight: 500;
+	font-size: 1rem;
+}
+
+/* "More from the Archive" */
+.rf-prose .bf-related {
+	margin: 2.6em 0 1em;
+}
+
+.rf-prose .bf-related-head {
+	margin: 0 0 0.8rem;
+	font-family: var(--font-kk-label);
+	font-size: 0.7rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--rf-muted);
+}
+
+.rf-prose .bf-related-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 0.7rem;
+}
+
+.rf-prose .bf-related-item {
+	display: grid;
+	gap: 0.2rem;
+	padding: 0.9rem 1rem 0.9rem 1.1rem;
+	border-radius: 8px;
+	border-left: 4px solid var(--rf-accent);
+	background: var(--rf-card);
+	color: var(--rf-text);
+	text-decoration: none;
+	transition: background 0.2s ease;
+}
+
+.rf-prose .bf-related-item:hover {
+	background: #33215a;
+	color: var(--rf-text);
+}
+
+.rf-prose .bf-related-type {
+	font-family: var(--font-kk-label);
+	font-size: 0.62rem;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--rf-accent);
+}
+
+.rf-prose .bf-related-title {
+	font-family: var(--font-kk-display);
+	font-size: 1rem;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+.rf-prose .bf-related-sub {
+	font-family: var(--font-kk-voice);
+	font-style: italic;
+	font-size: 0.95rem;
+	color: var(--rf-muted);
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 600px) {
+	.ax-spoiler-notice {
+		padding: 0.6rem 1rem;
+		font-size: 0.68rem;
+	}
+
+	.rf-prose .bf-phase-row {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.4rem;
+	}
+
+	.rf-prose .bf-phase-intensity {
+		justify-items: start;
+		grid-auto-flow: column;
+		align-items: center;
+		justify-content: start;
+		gap: 0.6rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rf-prose .bf-related-item {
+		transition: none;
+	}
+}

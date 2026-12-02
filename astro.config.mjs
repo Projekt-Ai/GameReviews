@@ -9,4 +9,12 @@ export default defineConfig({
   integrations: [mdx(), react()],
   output: "static",
   devToolbar: { enabled: false },
+  vite: {
+    optimizeDeps: {
+      // Pre-bundle client-only deps at dev-server start. If Vite only discovers them when a page
+      // first loads (fuse.js is used by the Codex alone), it re-bundles mid-session and islands can
+      // end up importing stale chunks ("504 Outdated Optimize Dep" / broken hydration).
+      include: ["fuse.js"],
+    },
+  },
 });

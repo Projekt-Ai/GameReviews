@@ -4,6 +4,7 @@ import { getCollection } from "astro:content";
 
 export const siteConfig = {
   title: "Kat's Kronicles",
+  tagline: "Writing about the games I love.",
   description: "Personal game reviews and boss fight essays by Kat — an appreciation for games as a medium and what makes each one great.",
   url: process.env.SITE_URL ?? "https://katkronicles.com",
 };
@@ -33,6 +34,16 @@ export async function getVisibleReviews() {
   return sortByPubDateDesc(entries);
 }
 
+// drafts marked `inProgress: true`: listed on Save Files as unfinished files (no page is built for them in prod)
+export function isInProgressReview(entry) {
+  return !isTemplateEntry(entry) && entry.data.draft && entry.data.inProgress;
+}
+
+export async function getInProgressReviews() {
+  const entries = await getCollection("reviews", isInProgressReview);
+  return sortByPubDateDesc(entries);
+}
+
 // intentionally skips draft/future filter — GOTY picks are all-time and shouldn't disappear if a review is still a draft
 export async function getGotyReviews() {
   const entries = await getCollection("reviews", (entry) => {
@@ -51,6 +62,10 @@ export async function getVisibleBossFeatures() {
 export async function getVisibleExcited() {
   const entries = await getCollection("excited", (entry) => isVisibleEntry(entry));
   return sortByPubDateDesc(entries);
+}
+
+export function featuredFirst(entries) {
+  return [...entries.filter((e) => e.data.featured), ...entries.filter((e) => !e.data.featured)];
 }
 
 export function formatDate(date) {

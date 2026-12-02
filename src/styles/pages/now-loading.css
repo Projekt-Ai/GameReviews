@@ -1,0 +1,359 @@
+/* I'm Excited index ("Now Loading"). Shared shell/header: components/kk-page.css.
+   --stage-color = where the load bar sits; --status-color = the entry's own status badge. */
+
+/* ---------- load order legend ---------- */
+
+.nl-order {
+	display: grid;
+	gap: 0.8rem;
+	margin-bottom: 2rem;
+}
+
+.nl-order-list {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.nl-order-list li {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.nl-order-bar {
+	height: 6px;
+	border-radius: 999px;
+	background: var(--stage-color);
+}
+
+.nl-order-name {
+	font-family: var(--font-kk-label);
+	font-size: 0.68rem;
+	font-weight: 500;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--stage-color);
+}
+
+/* ---------- shared bits ---------- */
+
+.nl-badge {
+	position: absolute;
+	top: 1rem;
+	left: 1rem;
+	z-index: 1;
+	padding: 0.3rem 0.55rem;
+	border-radius: 4px;
+	background: var(--status-color);
+	color: #1b0f30;
+	font-family: var(--font-kk-label);
+	font-size: 0.66rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.nl-hook {
+	font-family: var(--font-kk-voice);
+	font-style: italic;
+	font-weight: 500;
+	font-size: 1.08rem;
+	line-height: 1.4;
+	color: var(--kk-soft);
+}
+
+.nl-load {
+	display: flex;
+	align-items: center;
+	gap: 0.9rem;
+}
+
+.nl-load-track {
+	flex: 1;
+	height: 14px;
+	border-radius: 3px;
+	background: #140b2a;
+	border: 1px solid var(--kk-line);
+	overflow: hidden;
+}
+
+.nl-load-fill {
+	display: block;
+	height: 100%;
+	background: var(--stage-color);
+}
+
+.nl-load-text {
+	flex-shrink: 0;
+	font-family: var(--font-kk-pixel);
+	font-size: 0.9rem;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--stage-color);
+}
+
+/* ---------- lead entry ---------- */
+
+.nl-lead {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	margin-bottom: 1.4rem;
+	border-radius: 14px;
+	overflow: hidden;
+	background: #22163f;
+	border: 1px solid var(--kk-line);
+}
+
+.nl-lead-media {
+	position: relative;
+	min-height: 340px;
+	background: var(--kk-panel);
+}
+
+.nl-lead-media img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.nl-lead-body {
+	display: grid;
+	align-content: start;
+	gap: 0.7rem;
+	padding: 1.8rem 2rem 2rem;
+}
+
+.nl-lead-title {
+	margin: 0.2rem 0 0;
+	font-family: var(--font-kk-display);
+	font-size: clamp(2rem, 4vw, 3rem);
+	font-weight: 800;
+	letter-spacing: -0.035em;
+	line-height: 1.02;
+	color: var(--kk-text);
+}
+
+.nl-lead-headline {
+	font-family: var(--font-kk-voice);
+	font-style: italic;
+	font-weight: 600;
+	font-size: 1.45rem;
+	line-height: 1.2;
+	color: #f6d9ea;
+}
+
+.nl-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.8rem 1.6rem;
+	margin: 0.4rem 0 0;
+	padding: 0.9rem 0;
+	border-top: 1px solid var(--kk-line);
+	border-bottom: 1px solid var(--kk-line);
+}
+
+.nl-facts dt {
+	font-family: var(--font-kk-label);
+	font-size: 0.62rem;
+	font-weight: 500;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--kk-muted);
+}
+
+.nl-facts dd {
+	margin: 0.25rem 0 0;
+	font-family: var(--font-kk-body);
+	font-size: 0.98rem;
+	font-weight: 600;
+	color: var(--kk-text);
+}
+
+.nl-lead .nl-load {
+	margin-top: 0.3rem;
+}
+
+.nl-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+	margin-top: 0.5rem;
+}
+
+.nl-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.8rem 1.3rem;
+	border-radius: 999px;
+	border: 1px solid var(--kk-line);
+	background: #1d1239;
+	color: var(--kk-text);
+	font-family: var(--font-kk-display);
+	font-size: 0.88rem;
+	font-weight: 700;
+	text-decoration: none;
+	transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.nl-btn:hover {
+	color: var(--kk-pink);
+	border-color: rgba(255, 143, 207, 0.55);
+}
+
+.nl-btn-primary {
+	background: var(--kk-pink);
+	border-color: var(--kk-pink);
+	color: #1b0f30;
+}
+
+.nl-btn-primary:hover {
+	background: #ffb3de;
+	color: #1b0f30;
+}
+
+/* ---------- other entries ---------- */
+
+.nl-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1.2rem;
+}
+
+.nl-card {
+	display: flex;
+	flex-direction: column;
+	border-radius: 12px;
+	overflow: hidden;
+	background: #22163f;
+	border: 1px solid var(--kk-line);
+	transition: border-color 0.2s ease;
+}
+
+.nl-card:hover {
+	border-color: var(--stage-color);
+}
+
+.nl-card-link {
+	display: flex;
+	flex-direction: column;
+	color: var(--kk-text);
+	text-decoration: none;
+}
+
+.nl-card-link:hover {
+	color: var(--kk-text);
+}
+
+.nl-card-media {
+	position: relative;
+	aspect-ratio: 16 / 7;
+	overflow: hidden;
+	background: var(--kk-card);
+}
+
+.nl-card-media img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transition: transform 0.35s ease;
+}
+
+.nl-card:hover .nl-card-media img {
+	transform: scale(1.04);
+}
+
+.nl-card-body {
+	display: grid;
+	gap: 0.45rem;
+	padding: 1.2rem 1.4rem 0.6rem;
+}
+
+.nl-card-title {
+	font-family: var(--font-kk-display);
+	font-size: 1.5rem;
+	font-weight: 800;
+	letter-spacing: -0.03em;
+	line-height: 1.1;
+}
+
+.nl-card-meta {
+	font-family: var(--font-kk-body);
+	font-size: 0.95rem;
+	color: var(--kk-soft);
+}
+
+.nl-card-foot {
+	display: grid;
+	gap: 0.6rem;
+	margin-top: auto;
+	padding: 0.6rem 1.4rem 1.3rem;
+}
+
+.nl-continue {
+	justify-self: start;
+	font-family: var(--font-kk-display);
+	font-size: 0.82rem;
+	font-weight: 700;
+	color: var(--kk-pink);
+	text-decoration: none;
+}
+
+.nl-empty {
+	padding: 4rem 0;
+	text-align: center;
+	font-family: var(--font-kk-voice);
+	font-style: italic;
+	font-size: 1.1rem;
+	color: var(--kk-soft);
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 900px) {
+	.nl-lead,
+	.nl-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.nl-lead-media {
+		min-height: 0;
+		aspect-ratio: 16 / 9;
+	}
+}
+
+@media (max-width: 600px) {
+	.nl-order-list {
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 0.3rem;
+	}
+
+	.nl-order-name {
+		font-size: 0.55rem;
+		letter-spacing: 0.04em;
+	}
+
+	.nl-lead-body {
+		padding: 1.4rem 1.2rem 1.5rem;
+	}
+
+	.nl-load-text {
+		font-size: 0.75rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.nl-card-media img,
+	.nl-btn,
+	.nl-card {
+		transition: none;
+	}
+}

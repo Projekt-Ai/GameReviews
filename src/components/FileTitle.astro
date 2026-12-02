@@ -1,0 +1,24 @@
+---
+// A save-file title that wraps at its colon first: "Clair Obscur:" / "Expedition 33".
+// Each half is an inline-block, so when the whole title doesn't fit the line breaks between the
+// halves; a half only wraps internally if it's too long on its own.
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+const colon = title.indexOf(":");
+const parts = colon > 0 && colon < title.length - 1
+  ? [title.slice(0, colon + 1), title.slice(colon + 1).trim()]
+  : [title];
+---
+
+{parts.length === 1
+  ? title
+  : <><span class="file-title-part">{parts[0]}</span>{" "}<span class="file-title-part">{parts[1]}</span></>}
+
+<style>
+  .file-title-part {
+    display: inline-block;
+  }
+</style>

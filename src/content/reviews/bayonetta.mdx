@@ -19,6 +19,13 @@ related: ['Action']
 release: 'April 2017'
 blurb: '[Short personal hook used on cards. Keep it tighter and more voicey than the description.]'
 imageCredit: '[PlatinumGames / SEGA]'
+developer: 'PlatinumGames'
+publisher: 'SEGA'
+playtime: '~[N] hours in'
+playedOn: '[e.g. Nintendo Switch / Steam]'
+difficulty: '[e.g. Normal / Hard]'
+completion: '[e.g. Main story / All chapters]'
+verdict: 'One last thing.'
 ---
 
 import { Image } from "astro:assets";
@@ -36,24 +43,6 @@ Examples:
 Layout selection is handled in `src/pages/reviews/[...slug].astro`.
 Reviews render through `ReviewLayout.astro` and use frontmatter theme tokens for variation.
 */}
-
-<div class="review-byline">
-  <p>By KAT</p>
-  <p>~[N] hours in</p>
-</div>
-
-<div class="disclosure">
-  <p><strong>Developer:</strong> PlatinumGames</p>
-  <p><strong>Publisher:</strong> SEGA</p>
-  <p><strong>Released:</strong> April 2017</p>
-  <p><strong>Platforms:</strong> Nintendo Switch, Steam, Xbox, PlayStation</p>
-</div>
-
-<div class="how-i-played">
-  <p><strong>Platform:</strong> [e.g. Nintendo Switch / Steam]</p>
-  <p><strong>Difficulty:</strong> [e.g. Normal / Hard]</p>
-  <p><strong>Completion:</strong> [e.g. Main story / All chapters]</p>
-</div>
 
 *[One sentence that captures your angle on the game. Not a synopsis, a take.]*
 
@@ -87,7 +76,6 @@ Reviews render through `ReviewLayout.astro` and use frontmatter theme tokens for
 [Start winding down by returning to the opening image, mood, or tension. Avoid switching into summary mode too early.]
 
 <div class="landing-note">
-  <p><strong>One last thing.</strong></p>
   <p>
     [Who is this game for, specifically? Who might bounce off it, and why? Be concrete about player taste, pacing tolerance, and what kind of experience they need to want for this to land.]
   </p>

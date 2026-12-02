@@ -23,6 +23,15 @@ related:
   - '[Tag One]'
   - '[Tag Two]'
 imageCredit: '© [Developer] | [Publisher]'
+developer: '[Studio]'
+publisher: '[Publisher]'
+releaseDate: '[Month DD, YYYY]'
+playtime: '~[N] hours'
+playedOn: '[Steam / Switch 2 / Xbox Game Pass]'
+difficulty: '[Normal / Hard]'
+completion: '[Main Story / Main Story + DLC / 100%]'
+verdict: '[Themed verdict heading]'
+score: '[Joke]'
 ---
 
 import { Image } from "astro:assets";
@@ -42,24 +51,6 @@ SECTIONS: no headers in the body. Split sections with the break div.
 SPOILERS: don't directly mention anything the demo doesn't show. Non-crucial exceptions are fine,
           like a screenshot of a later enemy type. Talk around twists without naming them.
 */}
-
-<div class="review-byline">
-  <p>By KAT</p>
-  <p>~[N] hours</p>
-</div>
-
-<div class="disclosure">
-  <p><strong>Developer:</strong> [Studio]</p>
-  <p><strong>Publisher:</strong> [Publisher]</p>
-  <p><strong>Released:</strong> [Month DD, YYYY]</p>
-  <p><strong>Platforms:</strong> [Platform, Platform, Platform]</p>
-</div>
-
-<div class="how-i-played">
-  <p><strong>Platform: </strong>[Steam / Switch 2 / Xbox Game Pass]</p>
-  <p><strong>Difficulty: </strong>[Normal / Hard]</p>
-  <p><strong>Completion: </strong>[Main Story / Main Story + DLC / 100%]</p>
-</div>
 
 {/*
 1. OPENER: your history with the game comes first. Pick one angle:
@@ -138,9 +129,7 @@ SPOILERS: don't directly mention anything the demo doesn't show. Non-crucial exc
 */}
 
 <div class="landing-note">
-  <p><strong>[Themed verdict heading]</strong></p>
   <p>[Did it deliver on what I wanted from it?]</p>
   <p>[What I loved most: presentation, music, or one standout system.]</p>
   <p>[Who should play it, and who shouldn't. The weaknesses in one breath: "The X can be irritating and the Y is simple, but neither gets in the way of..."]</p>
-  <p>[Joke]/10</p>
 </div>

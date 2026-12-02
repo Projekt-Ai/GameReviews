@@ -1,6 +1,8 @@
 const goty = {
   year: 2026,
   winner: null, // set to the exact title string when decided
+  description: null, // optional line under the heading: what this award means on the site
+  announceDate: null, // optional, e.g. "December 31" → "To be announced December 31."
   nominees: [
     {
       title: "Homura Hime",
@@ -24,6 +26,8 @@ const goty = {
       thumbnail: null,
       platform: null,
       releaseDate: null,
+      developer: null, // shown under the title (reviewed nominees use their review's frontmatter)
+      publisher: null,
       note: null,
     },
     {
@@ -32,6 +36,8 @@ const goty = {
       thumbnail: null,
       platform: null,
       releaseDate: null,
+      developer: null, // shown under the title (reviewed nominees use their review's frontmatter)
+      publisher: null,
       note: null,
     },
     {
@@ -48,6 +54,8 @@ const goty = {
       thumbnail: null,
       platform: null,
       releaseDate: null,
+      developer: null, // shown under the title (reviewed nominees use their review's frontmatter)
+      publisher: null,
       note: null,
     },
   ],

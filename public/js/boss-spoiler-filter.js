@@ -1,5 +1,6 @@
-// Spoiler settings for the boss features index. The page is built with every game at
+// Spoiler settings for the boss features index ("Bestiary"). The page is built with every game at
 // DEFAULT_SETTING, so this only re-renders games whose saved setting differs.
+// Each game has a card in the Spoiler Settings panel [data-spoiler-select] that opens a menu of levels.
 // Settings: 0 = hide all, 1-4 = highest level shown (Light, Mild, Heavy, Finale).
 // The same storage key is read by BossFeatureLayout.astro on article pages.
 (function () {
@@ -82,38 +83,77 @@
     var count = document.querySelector("[data-spoiler-count]");
     if (count) count.textContent = visible + (visible === 1 ? " essay" : " essays");
 
-    var sections = document.querySelectorAll("[data-spoiler-section]");
-    for (var j = 0; j < sections.length; j++) {
-      sections[j].hidden = !sections[j].querySelector("[data-spoiler-card]:not([hidden])");
+    // per game: hide the entry grid when nothing shows, and count what's above the reader's level
+    var games = document.querySelectorAll("[data-spoiler-game-section]");
+    for (var g = 0; g < games.length; g++) {
+      var gameCards = games[g].querySelectorAll("[data-spoiler-card]");
+      var hiddenCount = 0;
+      for (var c = 0; c < gameCards.length; c++) {
+        if (gameCards[c].hidden) hiddenCount++;
+      }
+      var entries = games[g].querySelector("[data-spoiler-entries]");
+      if (entries) entries.hidden = hiddenCount === gameCards.length;
+      var beyond = games[g].querySelector("[data-spoiler-beyond]");
+      if (beyond) {
+        beyond.hidden = hiddenCount === 0;
+        beyond.textContent = "+" + hiddenCount + (hiddenCount === 1 ? " entry" : " entries") + " beyond your reveal level";
+      }
     }
 
     var empty = document.querySelector("[data-spoiler-empty]");
     if (empty) empty.hidden = visible > 0 || cards.length === 0;
   }
 
+  function setPressed(btn, on) {
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+
+  // update a game's panel card (level name, bars, menu) and the level label in its section header
   function syncPanelCard(panelCard, value) {
+    var game = panelCard.getAttribute("data-spoiler-select");
+    var name = SETTING_NAMES[value] || SETTING_NAMES[DEFAULT_SETTING];
     panelCard.setAttribute("data-comfort", String(value));
 
     var levelEl = panelCard.querySelector("[data-spoiler-card-level]");
-    if (levelEl) levelEl.textContent = SETTING_NAMES[value] || SETTING_NAMES[DEFAULT_SETTING];
+    if (levelEl) levelEl.textContent = name;
 
-    var bars = panelCard.querySelectorAll(".spoiler-bar");
-    for (var i = 0; i < bars.length; i++) {
-      bars[i].classList.toggle("active", i < value);
-    }
+    var bars = panelCard.querySelectorAll(".bx-bar");
+    for (var i = 0; i < bars.length; i++) bars[i].classList.toggle("active", i < value);
 
     var options = panelCard.querySelectorAll(".spoiler-option");
     for (var k = 0; k < options.length; k++) {
-      options[k].classList.toggle("active", options[k].getAttribute("data-spoiler-value") === String(value));
+      setPressed(options[k], options[k].getAttribute("data-spoiler-value") === String(value));
+    }
+
+    var headers = document.querySelectorAll("[data-spoiler-level-for]");
+    for (var h = 0; h < headers.length; h++) {
+      if (headers[h].getAttribute("data-spoiler-level-for") !== game) continue;
+      headers[h].setAttribute("data-comfort", String(value));
+      var text = headers[h].querySelector("[data-spoiler-level-text]");
+      if (text) text.textContent = name;
     }
   }
 
-  function closeAllDropdowns() {
-    var dropdowns = document.querySelectorAll(".spoiler-card-dropdown");
-    for (var i = 0; i < dropdowns.length; i++) {
-      dropdowns[i].hidden = true;
-      dropdowns[i].parentElement.classList.remove("spoiler-card-open");
-    }
+  function applySetting(panelCard, value) {
+    var game = panelCard.getAttribute("data-spoiler-select");
+    if (value === DEFAULT_SETTING) delete settings[game];
+    else settings[game] = value;
+    syncPanelCard(panelCard, value);
+    renderGame(game);
+  }
+
+  function setMenu(panelCard, open) {
+    var toggle = panelCard.querySelector("[data-spoiler-toggle]");
+    var menu = panelCard.querySelector(".bx-setting-menu");
+    if (!toggle || !menu) return;
+    menu.hidden = !open;
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    panelCard.classList.toggle("is-open", open);
+  }
+
+  function closeAllMenus() {
+    for (var i = 0; i < panelCards.length; i++) setMenu(panelCards[i], false);
   }
 
   var settings = loadSettings();
@@ -130,55 +170,36 @@
 
   for (var q = 0; q < panelCards.length; q++) {
     (function (panelCard) {
-      var game = panelCard.getAttribute("data-spoiler-select");
-
-      panelCard.addEventListener("click", function (e) {
-        if (e.target.closest(".spoiler-card-dropdown")) return;
-        var dropdown = panelCard.querySelector(".spoiler-card-dropdown");
-        var wasOpen = !dropdown.hidden;
-        closeAllDropdowns();
-        if (!wasOpen) {
-          dropdown.hidden = false;
-          panelCard.classList.add("spoiler-card-open");
+      var toggle = panelCard.querySelector("[data-spoiler-toggle]");
+      toggle.addEventListener("click", function () {
+        var open = toggle.getAttribute("aria-expanded") !== "true";
+        closeAllMenus();
+        setMenu(panelCard, open);
+        if (open) {
+          var current = panelCard.querySelector(".spoiler-option.active") || panelCard.querySelector(".spoiler-option");
+          if (current) current.focus();
         }
       });
 
       var options = panelCard.querySelectorAll(".spoiler-option");
       for (var j = 0; j < options.length; j++) {
-        options[j].addEventListener("click", function (e) {
-          e.stopPropagation();
-          var value = parseInt(this.getAttribute("data-spoiler-value"), 10);
-          if (value === DEFAULT_SETTING) delete settings[game];
-          else settings[game] = value;
+        options[j].addEventListener("click", function () {
+          applySetting(panelCard, parseInt(this.getAttribute("data-spoiler-value"), 10));
           saveSettings(settings);
-          syncPanelCard(panelCard, value);
-          renderGame(game);
           updateCounts();
-          closeAllDropdowns();
+          setMenu(panelCard, false);
+          toggle.focus();
         });
       }
     })(panelCards[q]);
   }
-
-  document.addEventListener("click", function (e) {
-    var btn = e.target.closest("[data-spoiler-reveal]");
-    if (btn) {
-      var card = btn.closest("[data-spoiler-card]");
-      setRevealed(card, btn.getAttribute("aria-expanded") !== "true");
-      return;
-    }
-    if (!e.target.closest("[data-spoiler-select]")) closeAllDropdowns();
-  });
-
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closeAllDropdowns();
-  });
 
   var resetBtn = document.querySelector("[data-spoiler-reset]");
   if (resetBtn) {
     resetBtn.addEventListener("click", function () {
       settings = {};
       saveSettings(settings);
+      closeAllMenus();
       for (var i = 0; i < panelCards.length; i++) {
         syncPanelCard(panelCards[i], DEFAULT_SETTING);
         renderGame(panelCards[i].getAttribute("data-spoiler-select"));
@@ -186,4 +207,24 @@
       updateCounts();
     });
   }
+
+  document.addEventListener("click", function (e) {
+    // Reveal / Hide on covered cards
+    var btn = e.target.closest("[data-spoiler-reveal]");
+    if (btn) {
+      var card = btn.closest("[data-spoiler-card]");
+      setRevealed(card, btn.getAttribute("aria-expanded") !== "true");
+      return;
+    }
+    // clicking anywhere outside a game card closes its menu
+    if (!e.target.closest("[data-spoiler-select]")) closeAllMenus();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var open = document.querySelector(".bx-setting.is-open");
+    if (!open) return;
+    setMenu(open, false);
+    open.querySelector("[data-spoiler-toggle]").focus();
+  });
 })();

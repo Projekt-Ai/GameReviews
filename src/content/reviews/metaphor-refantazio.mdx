@@ -1,10 +1,11 @@
 ---
 title: 'Metaphor: ReFantazio'
 description: '[Short one-line review summary for cards/SEO]'
-pubDate: 'Jan 01 2026'
+pubDate: 'Dec 31 2026'
 heroImage: '/assets/images/goty2024thumbnail.png'
 theme: 'metaphor'
 draft: true
+inProgress: true
 gotyYear: 2024
 platforms:
   - name: 'Steam'
@@ -19,6 +20,19 @@ related: ['Turn-Based', 'RPG']
 release: 'December 2024'
 blurb: 'Yes. I have a problem.'
 imageCredit: '© ATLUS | SEGA'
+developer: 'Studio Zero'
+publisher: 'ATLUS'
+releaseDate: 'Month [DD], YYYY'
+playtime: '~[N] hours'
+playedOn: 'PC, PS5'
+difficulty: 'Normal'
+completion: '100%'
+specs:
+  os: 'Windows 11'
+  cpu: 'Intel Core i7-13650HX'
+  gpu: 'NVIDIA GeForce RTX 4060 Laptop GPU, 8 GB VRAM'
+  ram: '16 GB'
+verdict: 'One last thing.'
 ---
 
 import { Image } from "astro:assets";
@@ -35,32 +49,6 @@ Examples:
 Layout selection is handled in `src/pages/reviews/[...slug].astro`.
 Reviews render through `ReviewPost.astro` and can vary by frontmatter theme tokens.
 */}
-
-<div class="review-byline">
-  <p>By KAT</p>
-  <p>~[N] hours</p>
-</div>
-
-<div class="disclosure">
-  <p><strong>Developer:</strong> Studio Zero</p>
-  <p><strong>Publisher:</strong> ATLUS</p>
-  <p><strong>Released:</strong> Month [DD], YYYY</p>
-  <p><strong>Platforms:</strong> [Steam / PC Game Pass / PS5 / Xbox Series X|S]</p>
-  <p><strong>Copy:</strong> [Self-purchased / Press copy]</p>
-</div>
-
-<div class="how-i-played">
-  <p><strong>Platform:</strong> PC, PS5</p>
-  <p><strong>Difficulty:</strong> Normal</p>
-  <p><strong>Completion:</strong> 100%</p>
-</div>
-
-<div class="computer-specs">
-  <p><strong>OS:</strong> Windows 11</p>
-  <p><strong>CPU:</strong> Intel Core i7-13650HX</p>
-  <p><strong>GPU:</strong> NVIDIA GeForce RTX 4060 Laptop GPU, 8 GB VRAM</p>
-  <p><strong>RAM:</strong> 16 GB</p>
-</div>
 
 *[One sentence that captures your angle on the game. Not a description, a take.]*
 
@@ -94,7 +82,6 @@ Reviews render through `ReviewPost.astro` and can vary by frontmatter theme toke
 [Start winding down by returning to the opening image or feeling. Avoid switching to summary mode too early.]
 
 <div class="landing-note">
-  <p><strong>One last thing.</strong></p>
   <p>
     [Who is this game for, specifically? Who might bounce off it, and why? Be concrete about player taste, pacing tolerance, and what kind of experience they want.]
   </p>

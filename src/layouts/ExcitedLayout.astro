@@ -1,14 +1,21 @@
 ---
+// Impressions page (I'm Excited / "Now Loading"). Shares the review page's frame (review-file.css)
+// and adds a Load Status box (same load stages as the Now Loading index, lib/now-loading.js).
 import { Image } from "astro:assets";
 import BaseLayout from "./BaseLayout.astro";
 import CommentsWidget from "../components/comments/CommentsWidget";
 import LikeButton from "../components/LikeButton";
-import "../styles/layouts/excited.css";
-import "../styles/layouts/review-post.css";
+import SubscribeWidget from "../components/SubscribeWidget";
 import "../styles/components/comments.css";
-import { formatDate } from "../lib/content";
+import "../styles/components/subscribe.css";
+import "../styles/layouts/review-file.css";
+import "../styles/layouts/article-extras.css";
+import { formatDate, getVisibleReviews } from "../lib/content";
 import { getImageAsset } from "../lib/image-assets";
+import { getFileNumbers, padFileNumber } from "../lib/review-extras";
+import { findReviewFor, loadText, stageFor } from "../lib/now-loading";
 
+const { entry, readingTime, threadId } = Astro.props;
 const {
   title,
   description,
@@ -23,16 +30,20 @@ const {
   headline,
   blurb,
   comments = false,
-  threadId,
-  currentSlug,
-  readingTime,
-} = Astro.props;
+} = entry.data;
+const currentSlug = entry.slug;
 
 const heroSrc = getImageAsset(heroImage);
 const pageTitle = `${title} | I'm Excited`;
-const statusClass = `status-${status.toLowerCase().replace(/\s+/g, "-")}`;
 
-const canonicalUrl = currentSlug ? new URL(`/im-excited/${currentSlug}/`, "https://katkronicles.com").href : undefined;
+// load status: the entry's own status, or "Reviewed" once its review is published
+const reviews = await getVisibleReviews();
+const review = findReviewFor(entry, reviews);
+const statusStage = stageFor(status);
+const stage = review ? stageFor("Reviewed") : statusStage;
+const fileNumber = review ? (await getFileNumbers(reviews)).get(review.slug) : null;
+
+const canonicalUrl = new URL(`/im-excited/${currentSlug}/`, "https://katkronicles.com").href;
 const heroImageUrl = heroSrc ? new URL(typeof heroSrc === "string" ? heroSrc : heroSrc.src, "https://katkronicles.com").href : undefined;
 
 const jsonLd = {
@@ -43,85 +54,106 @@ const jsonLd = {
   "publisher": { "@type": "Organization", "name": "Kat's Kronicles", "url": "https://katkronicles.com" },
   "datePublished": pubDate.toISOString(),
   "description": description,
-  ...(canonicalUrl ? { "url": canonicalUrl } : {}),
+  "url": canonicalUrl,
   ...(heroImageUrl ? { "image": heroImageUrl } : {}),
+  "about": { "@type": "VideoGame", "name": title },
 };
+
+const gameInfo = [
+  ["Developer", developer],
+  ["Release", releaseDate],
+  ["Platforms", platforms.map((p) => p.name).join(", ")],
+  ["Genres", genres.join(", ")],
+].filter(([, value]) => value);
 ---
 
-<BaseLayout title={pageTitle} description={description} image={heroSrc || undefined} bodyClass="review-post" variantFonts jsonLd={jsonLd}>
-  <article>
-    <div class="hero-image ex-hero-image">
-      <div class="ex-hero-bg" aria-hidden="true"></div>
-      {heroSrc && <Image src={heroSrc} alt="" loading="eager" />}
-      <div class="hero-title-wrap">
-        <div class="hero-eyebrow">
-          <span class={`ex-eyebrow-status ${statusClass}`}>{status}</span>
-          <span class="hero-eyebrow-dot" aria-hidden="true">&bull;</span>
-          <span><time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time></span>
+<BaseLayout
+  title={pageTitle}
+  description={description}
+  image={heroSrc || undefined}
+  bodyClass="review-post review-file"
+  mainClass="review-file-main"
+  jsonLd={jsonLd}
+  showSubscribe={false}
+>
+  <article class="rf ax-loading" style={`--rf-accent: ${statusStage.color}; --stage-color: ${stage.color}`}>
+    <header class="rf-hero">
+      {heroSrc && (
+        <div class="rf-hero-bg" aria-hidden="true">
+          <Image src={heroSrc} alt="" loading="eager" widths={[960, 1600, 2400]} sizes="100vw" />
+        </div>
+      )}
+      <div class="rf-hero-inner">
+        <p class="rf-eyebrow">
+          <span>Now Loading</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>First impressions</span>
+          <span aria-hidden="true">&middot;</span>
+          <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
           {readingTime && (
             <>
-              <span class="hero-eyebrow-dot" aria-hidden="true">&bull;</span>
+              <span aria-hidden="true">&middot;</span>
               <span>{readingTime} min read</span>
             </>
           )}
-        </div>
-        <h1 class="hero-title">{title}</h1>
-        {(headline || blurb) && <p class="hero-headline">{headline || blurb}</p>}
+        </p>
+        <h1 class="rf-title">{title}</h1>
+        {(headline || blurb) && <p class="rf-headline">{headline || blurb}</p>}
+        <p class="rf-byline">By Kat</p>
+        {genres.length > 0 && (
+          <ul class="rf-chips" aria-label="Genres">
+            {genres.map((g) => <li>{g}</li>)}
+          </ul>
+        )}
+        <span class="rf-stamp ax-stamp ax-stamp-status" aria-hidden="true">{statusStage.label}</span>
       </div>
-    </div>
+      {imageCredit && <p class="rf-credit">{imageCredit}</p>}
+    </header>
 
-    <div class="ex-article-wrap">
-      <div class="prose">
-        <div class="review-byline">
-          <p>By KAT</p>
-        </div>
-
-        <div class="ex-info-card">
-          <div class="ex-info-field">
-            <span class="ex-info-label">Game</span>
-            <span class="ex-info-value">{title}</span>
-          </div>
-          {developer && (
-            <div class="ex-info-field">
-              <span class="ex-info-label">Developer</span>
-              <span class="ex-info-value">{developer}</span>
-            </div>
-          )}
-          {releaseDate && (
-            <div class="ex-info-field">
-              <span class="ex-info-label">Release</span>
-              <span class="ex-info-value">{releaseDate}</span>
-            </div>
-          )}
-          {platforms.length > 0 && (
-            <div class="ex-info-field">
-              <span class="ex-info-label">Platforms</span>
-              <span class="ex-info-value">{platforms.map((p: { name: string }) => p.name).join(", ")}</span>
-            </div>
-          )}
-          {genres.length > 0 && (
-            <div class="ex-info-field">
-              <span class="ex-info-label">Genre</span>
-              <span class="ex-info-value">{genres.join(", ")}</span>
-            </div>
-          )}
-          <div class="ex-info-field">
-            <span class="ex-info-label">Status</span>
-            <span class={`ex-info-value ex-info-status ${statusClass}`}>{status}</span>
-          </div>
-        </div>
-
+    <div class="rf-body rf-body-no-related">
+      <div class="rf-prose prose ax-prose">
+        {headline && blurb && <p class="ax-hook">{blurb}</p>}
         <slot />
 
-        {imageCredit && <p class="ex-image-credit">{imageCredit}</p>}
+        <div class="rf-share">
+          <span class="rf-share-label">Share</span>
+          <LikeButton client:load slug={currentSlug} />
         </div>
+      </div>
+
+      <aside class="rf-sidebar" aria-label="Game details">
+        <section class="rf-box ax-box-load">
+          <h2 class="rf-box-label">Load status</h2>
+          <p class="ax-load-stage">{review ? "Reviewed" : statusStage.label}</p>
+          <div class="ax-load">
+            <span class="ax-load-track" role="progressbar" aria-label="Load progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow={stage.progress}>
+              <span class="ax-load-fill" style={`width: ${stage.progress}%`}></span>
+            </span>
+            <span class="ax-load-text">{loadText(stage)}</span>
+          </div>
+          {review && (
+            <a href={`/reviews/${review.slug}/`} class="ax-continue">
+              Continue to File {padFileNumber(fileNumber)} <span aria-hidden="true">&#9654;</span>
+            </a>
+          )}
+        </section>
+
+        {gameInfo.length > 0 && (
+          <section class="rf-box">
+            <h2 class="rf-box-label">Game info</h2>
+            <dl class="rf-rows">
+              {gameInfo.map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          </section>
+        )}
+
+        <a href="/im-excited/" class="ax-back">&larr; Back to Now Loading</a>
+      </aside>
     </div>
   </article>
 
-  {currentSlug && (
-    <div class="like-bar">
-      <LikeButton client:load slug={currentSlug} />
-    </div>
-  )}
-  {comments && threadId && <CommentsWidget client:load thread={threadId} />}
+  <section class:list={["rf-bottom", { "rf-bottom-solo": !(comments && threadId) }]} aria-label="Discussion and newsletter">
+    {comments && threadId && <CommentsWidget client:load thread={threadId} />}
+    <SubscribeWidget client:load />
+  </section>
 </BaseLayout>

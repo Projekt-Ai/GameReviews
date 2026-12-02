@@ -1,147 +1,176 @@
 ---
+// About ("Player profile"). Currently Equipped comes from src/data/currently-playing.js;
+// Legendaries are listed below. "Get in touch" reveals the contact form (ContactWidget).
 import BaseLayout from "../layouts/BaseLayout.astro";
+import "../styles/components/kk-page.css";
 import "../styles/pages/about.css";
 import currentlyPlaying from "../data/currently-playing";
 import { getGotyReviews, getVisibleReviews } from "../lib/content";
 import ContactWidget from "../components/ContactWidget";
 
 const [reviews, gotyPicks] = await Promise.all([getVisibleReviews(), getGotyReviews()]);
+
+// all-time favourites, in order; a favourite with a published review links to it
+const LEGENDARIES = [
+  { title: "Xenoblade Chronicles 3", year: 2022, color: "#4fd1e8" },
+  { title: "NieR: Automata", year: 2017, color: "#d9d2c0" },
+  { title: "Metaphor: ReFantazio", year: 2024, color: "#e0566f" },
+  { title: "Cassette Beasts", year: 2023, color: "#b98cff" },
+  { title: "Clair Obscur: Expedition 33", year: 2025, color: "#e8c96b" },
+];
+const legendaries = LEGENDARIES.map((fav) => ({
+  ...fav,
+  review: reviews.find((r) => r.data.title.toLowerCase() === fav.title.toLowerCase()),
+}));
+
+const GAME_MODES = [
+  { kicker: "Save Files", title: "Reviews", href: "/reviews/", color: "#ff8fcf", text: "Long-form, first-person. My raw opinion of the experience. No scores, to keep the focus on the writing." },
+  { kicker: "Bestiary", title: "Boss Features", href: "/bossfeatures/", color: "#ff9a3d", text: "A close reading of one fight or challenge — mechanics, mood, and what the encounter says about the game around it." },
+  { kicker: "Now Loading", title: "I'm Excited", href: "/im-excited/", color: "#4ade80", text: "Games I'm looking forward to, demos I've played, and early impressions." },
+];
 ---
 
-<BaseLayout title="About" description="About Kat and what this site is for." mainClass="about-page" variantFonts>
+<BaseLayout title="About" description="About Kat and what this site is for." mainClass="kk-main">
+  <div class="kk-shell ab">
+    <section class="ab-profile kk-panel" aria-labelledby="ab-name">
+      <img src="/kat-logo-transparent.svg" alt="" class="ab-crest" width="140" height="140" />
+      <div class="ab-profile-body">
+        <p class="kk-label">Player profile &middot; Since 2022</p>
+        <h1 class="ab-name" id="ab-name">KAT</h1>
+        <blockquote class="ab-quote">
+          I was tired of only talking with people about the games I hate, and I wanted a place to write about the ones I love. This is that place.
+        </blockquote>
+      </div>
+    </section>
 
-  <!-- Intro -->
-  <section class="about-intro">
-    <p class="about-eyebrow">About</p>
-    <h1 class="about-name">KAT</h1>
-    <p class="about-handle">A Kat's Kronicles &middot; Since 2022</p>
+    <section class="ab-stats" aria-label="Site statistics">
+      <div class="ab-stat" style="--stat-color: #ff8fcf">
+        <span class="ab-stat-label">Reviews published</span>
+        <span class="ab-stat-number">{reviews.length}</span>
+        <span class="ab-stat-note">2022 &ndash; present</span>
+      </div>
+      <div class="ab-stat" style="--stat-color: #e8c96b">
+        <span class="ab-stat-label">GOTY picks</span>
+        <span class="ab-stat-number">{gotyPicks.length}</span>
+        <span class="ab-stat-note">one per year, no ties</span>
+      </div>
+      <div class="ab-stat" style="--stat-color: #7ee0a1">
+        <span class="ab-stat-label">Currently playing</span>
+        <span class="ab-stat-number">{currentlyPlaying.length}</span>
+        <span class="ab-stat-note">always too many</span>
+      </div>
+    </section>
 
-    <blockquote class="about-lede">
-      I was tired of only talking with people about the games I hate, and I wanted a place to write about the ones I love. This is that place.
-    </blockquote>
+    <div class="ab-columns">
+      <section class="ab-backstory" aria-labelledby="ab-backstory-title">
+        <h2 class="kk-section-title" id="ab-backstory-title">Backstory</h2>
+        <div class="ab-prose">
+          <p>
+            This site started as a place to put thoughts that were too long for social media and too personal
+            for anywhere else. It's still that, mostly. I care about games as a medium with something to say,
+            even when, or especially when, it's not said in words.
+          </p>
+          <!--<p>
+            I'm not a professional critic. I would hesitate to say I'm trying to be. I'm trying to write pieces
+            that are worth reading six months after a game comes out, because most of what I have to say
+            doesn't arrive until I've had time to sit with it.
+          </p>
+          <p>
+            Most of what I play is some form of RPG, action or otherwise, even if all that
+            boils down to having a turn-based system. I enjoy when the medium is used to
+            express something — a concept, a feeling, even just a person finding their family.
+            I have a high tolerance for slow starts and a low tolerance for bad final acts.
+          </p> -->
+        </div>
+      </section>
 
-    <div class="about-prose">
-      <p>
-        This site started as a place to put thoughts that were too long for social media and too personal
-        for anywhere else. It's still that, mostly. I care about games as a medium with something to say, 
-        even when, or especially when, it's not said in words.
+      <section class="ab-legendaries" aria-labelledby="ab-legendaries-title">
+        <h2 class="kk-section-title" id="ab-legendaries-title">Legendaries</h2>
+        <p class="ab-sub-label">All-time favourites</p>
+        <ol class="ab-legend-list">
+          {legendaries.map((fav, i) => {
+            const inner = (
+              <>
+                <span class="ab-legend-rank">{String(i + 1).padStart(2, "0")}</span>
+                <span class="ab-legend-title">{fav.title}</span>
+                <span class="ab-legend-year">{fav.year}</span>
+              </>
+            );
+            return (
+              <li style={`--slot-color: ${fav.color}`}>
+                {fav.review
+                  ? <a href={`/reviews/${fav.review.slug}/`} class="ab-legend">{inner}</a>
+                  : <span class="ab-legend">{inner}</span>}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </div>
+
+    {currentlyPlaying.length > 0 && (
+      <section class="ab-equipped" aria-labelledby="ab-equipped-title">
+        <h2 class="kk-section-title" id="ab-equipped-title">Currently Equipped</h2>
+        <ul class="ab-equipped-list">
+          {currentlyPlaying.map((game) => (
+            <li class="ab-equipped-row">
+              <div>
+                <p class="ab-equipped-title">{game.title}</p>
+                <p class="ab-equipped-meta">
+                  {game.platform}
+                  {game.status && <span class="ab-equipped-status">&#9656; {game.status}</span>}
+                </p>
+              </div>
+              {game.note && <p class="ab-equipped-note">{game.note}</p>}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <section class="ab-modes" aria-labelledby="ab-modes-title">
+      <h2 class="kk-section-title" id="ab-modes-title">Game Modes</h2>
+      <p class="ab-modes-intro">
+        Everything on this site is written from direct experience. Some of that experience is unfinished,
+        games I put down for one reason or another, some of which I still think about.
       </p>
-      <!--<p>
-        I'm not a professional critic. I would hesitate to say I'm trying to be. I'm trying to write pieces 
-        that are worth reading six months after a game comes out, because most of what I have to say 
-        doesn't arrive until I've had time to sit with it.
-      </p> 
-      <p>
-        Most of what I play is some form of RPG, action or otherwise, even if all that
-        boils down to having a turn-based system. I enjoy when the medium is used to
-        express something — a concept, a feeling, even just a person finding their family. 
-        I have a high tolerance for slow starts and a low tolerance for bad final acts.
-      </p> -->
-    </div>
-
-    <div class="about-socials">
-      <a class="about-social-link" href="https://steamcommunity.com/profiles/76561198446583139/" target="_blank">
-        <span class="about-social-label">Steam</span>
-        <span class="about-social-arrow">&rarr;</span>
-      </a>
-      <a class="about-social-link" href="/rss.xml">
-        <span class="about-social-label">RSS Feed</span>
-        <span class="about-social-arrow">&rarr;</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- Stats -->
-  <section class="about-stats" aria-label="Site statistics">
-    <div class="about-stat">
-      <span class="about-stat-number">{reviews.length}</span>
-      <span class="about-stat-label">Reviews Published</span>
-      <span class="about-stat-note">2022 &ndash; present</span>
-    </div>
-    <div class="about-stat">
-      <span class="about-stat-number">{gotyPicks.length}</span>
-      <span class="about-stat-label">GOTY Picks</span>
-      <span class="about-stat-note">one per year, no ties</span>
-    </div>
-    <div class="about-stat">
-      <span class="about-stat-number">{currentlyPlaying.length}</span>
-      <span class="about-stat-label">Currently Playing</span>
-      <span class="about-stat-note">always too many</span>
-    </div>
-  </section>
-
-  <!-- Middle: content + sidebar -->
-  <section class="about-middle">
-    <div class="about-content">
-      <p class="about-section-eyebrow">The Site</p>
-      <h2 class="about-section-title">What You'll Find Here</h2>
-
-      <div class="about-content-prose">
-        <p>
-          Everything on this site is written from direct experience. Some of that experience is unfinished,
-          games I put down for one reason or another, some of which I still think about.
-        </p>
-        <!-- <p>
-          The formats I use tell you how I experienced a game. A review doesn't need a score. 
-          A boss feature is what one fight meant to me. Nothing here is meant to be a verdict.
-        </p> -->
+      <div class="ab-modes-grid">
+        {GAME_MODES.map((mode) => (
+          <a href={mode.href} class="ab-mode" style={`--mode-color: ${mode.color}`}>
+            <span class="ab-mode-kicker">{mode.kicker}</span>
+            <span class="ab-mode-title">{mode.title}</span>
+            <span class="ab-mode-text">{mode.text}</span>
+          </a>
+        ))}
       </div>
+    </section>
 
-      <div class="about-formats">
-        <div class="about-format-item">
-          <div class="about-format-type"><span>Reviews</span></div>
-          <div class="about-format-desc">Long-form, first-person. My raw opinion of the experience. No scores, to keep the focus on the writing.</div>
-        </div>
-        <div class="about-format-item">
-          <div class="about-format-type"><span>Boss Features</span></div>
-          <div class="about-format-desc">A close reading of one fight or challenge &mdash; mechanics, mood, and what the encounter says about the game around it.</div>
+    <section class="ab-coop" aria-labelledby="ab-coop-title">
+      <div class="ab-coop-bar">
+        <h2 class="kk-section-title" id="ab-coop-title">Co-op Invite</h2>
+        <div class="ab-coop-actions">
+          <button type="button" class="ab-btn ab-btn-primary" aria-expanded="false" aria-controls="ab-contact" data-contact-toggle>Get in touch</button>
+          <a class="ab-btn" href="https://steamcommunity.com/profiles/76561198446583139/" target="_blank" rel="noopener">Steam</a>
+          <a class="ab-btn" href="/rss.xml">RSS feed</a>
         </div>
       </div>
-    </div>
-
-    <aside class="about-sidebar">
-      <!-- Favourites -->
-      <div class="about-sidebar-block">
-        <div class="about-sidebar-head">
-          <span class="about-sidebar-pip"></span>
-          <span class="about-sidebar-head-text">All-Time Favourites</span>
-        </div>
-        <div class="about-fav-item">
-          <span class="about-fav-rank">01</span>
-          <span class="about-fav-title">Xenoblade Chronicles 3</span>
-          <span class="about-fav-year">2022</span>
-        </div>
-        <div class="about-fav-item">
-          <span class="about-fav-rank">02</span>
-          <span class="about-fav-title">NieR: Automata</span>
-          <span class="about-fav-year">2017</span>
-        </div>
-        <div class="about-fav-item">
-          <span class="about-fav-rank">03</span>
-          <span class="about-fav-title">Metaphor: ReFantazio</span>
-          <span class="about-fav-year">2024</span>
-        </div>
-        <div class="about-fav-item">
-          <span class="about-fav-rank">04</span>
-          <span class="about-fav-title">Cassette Beasts</span>
-          <span class="about-fav-year">2023</span>
-        </div>
-        <div class="about-fav-item">
-          <span class="about-fav-rank">05</span>
-          <span class="about-fav-title">Clair Obscur Expedition 33</span>
-          <span class="about-fav-year">2025</span>
-        </div>
+      <div class="ab-contact" id="ab-contact" hidden>
+        <ContactWidget client:load />
       </div>
+    </section>
+  </div>
 
-    </aside>
-  </section>
-
-  <section class="about-bottom">
-    <div>
-      <p class="about-section-eyebrow">Reach Out</p>
-      <h2 class="about-section-title">Get in Touch</h2>
-      <ContactWidget client:load />
-    </div>
-  </section>
-
+  <script is:inline>
+    (() => {
+      const toggle = document.querySelector("[data-contact-toggle]");
+      const panel = document.getElementById("ab-contact");
+      if (!toggle || !panel) return;
+      toggle.addEventListener("click", () => {
+        const open = toggle.getAttribute("aria-expanded") !== "true";
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        panel.hidden = !open;
+        if (open) panel.querySelector("input:not([type=hidden]):not([name=website])")?.focus();
+      });
+    })();
+  </script>
 </BaseLayout>

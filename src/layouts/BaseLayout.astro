@@ -6,21 +6,29 @@ import { siteConfig } from "../lib/content";
 import SubscribeWidget from "../components/SubscribeWidget";
 import "../styles/components/subscribe.css";
 
-const { title, description = siteConfig.description, image, mainClass, bodyClass, dataTheme, dataFeatured, variantFonts, jsonLd } = Astro.props;
+// showSubscribe: false lets a layout place the newsletter card itself (ReviewLayout puts it beside Discussion)
+const { title, description = siteConfig.description, image, mainClass, bodyClass, dataTheme, dataFeatured, variantFonts, jsonLd, showSubscribe = true } = Astro.props;
 const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
 const pageImageSrc = typeof image === "string" ? image : image?.src;
 const pageImageUrl = new URL(pageImageSrc ?? "/apple-touch-icon.png", siteConfig.url).href;
 const canonicalUrl = new URL(Astro.url.pathname, siteConfig.url).href;
 const pathname = Astro.url.pathname;
+// desktop nav; the brand links home and the round icon button handles search
 const navItems = [
-  { href: "/", label: "Home" },
   { href: "/reviews/", label: "Reviews" },
   { href: "/bossfeatures/", label: "Boss Features" },
   { href: "/im-excited/", label: "I'm Excited" },
-  { href: "/search/", label: "Search" },
+  { href: "/goty/", label: "GOTY 2026" },
   { href: "/about/", label: "About" },
-  { href: "/goty/", label: "Game of the Year 2026" },
 ];
+// the mobile panel has no brand row or search button, so it lists every page
+const mobileNavItems = [
+  { href: "/", label: "Home" },
+  ...navItems,
+  { href: "/search/", label: "Search" },
+];
+const isActivePath = (href) => pathname === href || (href !== "/" && pathname.startsWith(href));
+const year = new Date().getFullYear();
 ---
 
 <!doctype html>
@@ -43,6 +51,10 @@ const navItems = [
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Merriweather:wght@400;700&family=Orbitron:wght@400;700&family=Cinzel:wght@400;600;700&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@1,500;1,600&family=JetBrains+Mono:wght@500;600&family=Literata:ital,wght@0,400;0,600;1,400&family=Pixelify+Sans:wght@600&family=Unbounded:wght@500;700;800&display=swap"
     />
     {variantFonts && (
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica:ital@0;1&display=swap" />
@@ -72,38 +84,36 @@ const navItems = [
     <header class="site-header">
       <div class="header-main">
         <a class="logo" href="/" aria-label="Home">
-          <img src="/kat-logo-transparent.svg" alt="Kat's Kronicles" class="logo-icon" />
+          <img src="/kat-logo-transparent.svg" alt="" class="logo-icon" />
         </a>
-        <div class="header-center">
+        <div class="brand-block">
           <a class="brand" href="/">{siteConfig.title}</a>
-          <nav class="nav" aria-label="Primary">
-            <div class="nav-inner">
-              {navItems.map((item) => {
-                const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
-                return (
-                  <a href={item.href} class={isActive ? "is-active" : undefined} {...(isActive ? { "aria-current": "page" } : {})}>
-                    {item.label}
-                  </a>
-                );
-              })}
-            </div>
-          </nav>
+          <p class="tagline">{siteConfig.tagline}</p>
         </div>
-        <div class="header-actions">
-          <div class="header-search">
-            <form action="/search/" method="get">
-              <label class="search-field">
-                <span class="sr-only">Search</span>
-                <span class="search-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <circle cx="11" cy="11" r="7" stroke="currentColor"></circle>
-                    <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-linecap="round"></path>
-                  </svg>
-                </span>
-                <input type="search" name="q" placeholder="Search" />
-              </label>
-            </form>
+        <nav class="nav" aria-label="Primary">
+          <div class="nav-inner">
+            {navItems.map((item) => {
+              const isActive = isActivePath(item.href);
+              return (
+                <a href={item.href} class={isActive ? "is-active" : undefined} {...(isActive ? { "aria-current": "page" } : {})}>
+                  {item.label}
+                </a>
+              );
+            })}
           </div>
+        </nav>
+        <div class="header-actions">
+          <a
+            class={`search-button${isActivePath("/search/") ? " is-active" : ""}`}
+            href="/search/"
+            aria-label="Search"
+            {...(isActivePath("/search/") ? { "aria-current": "page" } : {})}
+          >
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" stroke="currentColor"></circle>
+              <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-linecap="round"></path>
+            </svg>
+          </a>
           <button
             class="mobile-menu-toggle"
             type="button"
@@ -128,8 +138,8 @@ const navItems = [
     <div class="mobile-overlay" hidden data-mobile-overlay></div>
     <aside class="mobile-panel" id="mobile-panel" aria-label="Mobile navigation" hidden data-mobile-panel>
       <nav class="mobile-panel-links" aria-label="Mobile primary">
-        {navItems.map((item) => {
-          const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
+        {mobileNavItems.map((item) => {
+          const isActive = isActivePath(item.href);
           return (
             <a href={item.href} class={isActive ? "is-active" : undefined} {...(isActive ? { "aria-current": "page" } : {})}>
               {item.label}
@@ -142,12 +152,14 @@ const navItems = [
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="Subscription">
-        <SubscribeWidget client:load />
-      </div>
+      {showSubscribe && (
+        <div class="Subscription">
+          <SubscribeWidget client:load />
+        </div>
+      )}
       <div class="footer-inner">
-        <p class="footer-brand">A {siteConfig.title}</p>
-        <p class="footer-note">Personal game writing by KAT &middot; &copy; {new Date().getFullYear()}</p>
+        <p class="footer-brand">&copy; {year} {siteConfig.title}</p>
+        <p class="footer-note">Personal game writing by KAT &middot; &copy; {year}</p>
       </div>
     </footer>
     <button class="back-to-top" aria-label="Back to top" data-back-to-top hidden>
@@ -185,7 +197,7 @@ const navItems = [
         });
 
         window.addEventListener("resize", () => {
-          if (window.innerWidth > 760) setOpen(false);
+          if (window.innerWidth > 1024) setOpen(false);
         });
       })();
 
