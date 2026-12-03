@@ -38,7 +38,7 @@ Comments use a Fastify + Postgres backend in `backend/fastify/` (deployed on Rai
 Environment variables:
 
 - Railway: `DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_PASS`, `SITE_URL`, `API_URL`, `CORS_ORIGIN`, `TURNSTILE_SECRET`, `COMMENT_ALERT_TO`, `AUTHOR_NAME`
-- Netlify: `PUBLIC_COMMENTS_API`, `PUBLIC_TURNSTILE_SITE_KEY` (local dev falls back to Cloudflare's always-pass test key; pair it with the test secret `1x0000000000000000000000000000000AA`)
+- Cloudflare (site build variables, read at build time): `PUBLIC_COMMENTS_API`, `PUBLIC_TURNSTILE_SITE_KEY` (local dev falls back to Cloudflare's always-pass test key; pair it with the test secret `1x0000000000000000000000000000000AA`)
 
 ### Database migrations
 

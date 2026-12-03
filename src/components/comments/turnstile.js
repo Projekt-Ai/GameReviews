@@ -1,7 +1,9 @@
 // Loads Cloudflare Turnstile once and renders invisible-unless-needed widgets.
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-// Cloudflare's "always passes" test key, so local dev works without a real widget.
-export const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || '1x00000000000000000000AA';
+// Cloudflare's "always passes" test key, for local dev only. A production build without
+// PUBLIC_TURNSTILE_SITE_KEY gets no key, so the form shows a load error instead of failing every post.
+export const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY
+  || (import.meta.env.DEV ? '1x00000000000000000000AA' : undefined);
 
 let loading;
 
@@ -22,6 +24,7 @@ function loadScript() {
 
 // Renders a widget into `el`. Returns { reset, remove }.
 export async function renderTurnstile(el, { onToken, onExpire }) {
+  if (!SITE_KEY) throw new Error('PUBLIC_TURNSTILE_SITE_KEY is not set');
   const turnstile = await loadScript();
   const id = turnstile.render(el, {
     sitekey: SITE_KEY,

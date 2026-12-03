@@ -6,6 +6,9 @@ import pool from './db.js';
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'migrations');
 
 // Applies each migrations/NNN_*.sql once, in order, each in its own transaction.
+// Migrations run BEFORE schema.sql, so on a fresh database the tables don't exist yet.
+// Write them defensively: ALTER TABLE IF EXISTS ... ADD COLUMN IF NOT EXISTS ...,
+// or guard with an information_schema check the way 001 does.
 export default async function migrate() {
   await pool.query(`Create Table if not exists schema_migrations (
     name text Primary Key,

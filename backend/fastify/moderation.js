@@ -8,7 +8,8 @@ const LINK = /https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|ru|xyz|io|info|top|sh
 const BLOCKLIST = [
   'viagra', 'casino', 'bitcoin', 'forex', 'escort', 'porn',
 ];
-const BLOCKED = new RegExp(`\b(${BLOCKLIST.join('|')})\b`, 'i');
+// String.raw keeps \b as a word boundary; in a plain template literal it becomes a backspace character.
+const BLOCKED = new RegExp(String.raw`\b(${BLOCKLIST.join('|')})\b`, 'i');
 
 export function holdReason(name, body) {
   const text = `${name}\n${body}`;
