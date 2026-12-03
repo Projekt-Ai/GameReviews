@@ -49,7 +49,7 @@ export async function sendCommentAlert({ comment, type, slug, status, holdReason
 
   const thread = `${type}/${slug}`;
   const pageUrl = `${process.env.SITE_URL}/${PAGE_PATHS[type]}/${slug}/`;
-  const adminUrl = `${process.env.API_URL}/admin#c-${comment.id}`;
+  const adminUrl = `${process.env.API_URL}/#c-${comment.id}`;
   const held = status === 'held';
   const label = held ? `Held (${holdReason})` : comment.parent_id ? 'New reply' : 'New comment';
 

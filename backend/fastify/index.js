@@ -38,16 +38,19 @@ const app = Fastify({ trustProxy: 1 });
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:4321').split(',').map(o => o.trim());
 app.register(cors, {
   origin: (origin, cb) => {
-    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-    cb(new Error('Not allowed by CORS'));
+    // Unknown origins get no CORS headers (the browser blocks them) instead of a 500.
+    cb(null, !origin || allowedOrigins.includes(origin));
   },
   credentials: true,
 });
 
 app.register(fastifyCookie);
 
+// The admin panel at the bare domain (admin.katkronicles.com), so the address bar stays on "/".
+// /admin still serves it too. admin.html calls the API with absolute /admin/... paths.
 app.get('/', async (_request, reply) => {
-  return reply.redirect('/admin');
+  reply.header('Cache-Control', 'no-cache, no-store, must-revalidate');
+  return reply.sendFile('admin.html');
 });
 
 app.register(fastifyStatic, {

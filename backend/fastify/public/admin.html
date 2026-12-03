@@ -472,7 +472,7 @@
     function showDashboard() {
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('dashboard').classList.remove('hidden');
-      // An alert email links to /admin#c-<id>: open the All tab and jump to that comment.
+      // An alert email links to /#c-<id>: open the All tab and jump to that comment.
       switchTab(location.hash.startsWith('#c-') ? 'all' : 'held');
     }
 
