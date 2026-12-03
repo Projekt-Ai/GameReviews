@@ -337,3 +337,21 @@
 .comment-turnstile:empty {
 	display: none;
 }
+
+/* The date doubles as a permalink to the comment */
+a.comment-date {
+	text-decoration: none;
+}
+
+a.comment-date:hover,
+a.comment-date:focus-visible {
+	color: rgba(226, 217, 243, 0.7);
+	text-decoration: underline;
+}
+
+/* A comment opened from a shared link */
+.comment-linked > .comment-inner {
+	outline: 1px solid rgba(255, 79, 163, 0.6);
+	outline-offset: 4px;
+	border-radius: 2px;
+}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Comment from './Comment.jsx';
 import CommentForm, { API_URL } from './CommentForm.jsx';
 
@@ -7,6 +7,7 @@ export default function CommentsWidget({ type, slug }) {
   const [comments, setComments] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
+  const jumped = useRef(false);
 
   useEffect(() => {
     fetch(`${API_URL}/comments/${type}/${slug}`)
@@ -17,6 +18,17 @@ export default function CommentsWidget({ type, slug }) {
       .then(setComments)
       .catch(() => setLoadError(true));
   }, [type, slug]);
+
+  // A link like /reviews/x/#c-<id> arrives before the comments exist, so the browser
+  // can't scroll to it. Once they've loaded, jump to the linked comment and highlight it.
+  useEffect(() => {
+    if (jumped.current || comments.length === 0 || !location.hash.startsWith('#c-')) return;
+    jumped.current = true;
+    const el = document.getElementById(location.hash.slice(1));
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    el.classList.add('comment-linked');
+  }, [comments]);
 
   const addComment = (comment, status) => {
     if (status === 'visible' && comment) setComments((list) => [...list, comment]);

@@ -14,14 +14,18 @@ function SpoilerBody({ text }) {
 
 // One comment: head, badge, body, and (for top-level comments) a Reply button.
 export default function Comment({ comment, nested = false, onReply, replying = false, children }) {
+  const anchor = `c-${comment.id}`;
   return (
-    <div className={nested ? 'comment comment-nested' : 'comment'}>
+    <div className={nested ? 'comment comment-nested' : 'comment'} id={anchor}>
       <div className="comment-inner">
         <div>
           <div className="comment-head">
             <span className="comment-author">{comment.name}</span>
             {comment.is_author && <span className="comment-author-badge">Author</span>}
-            <span className="comment-date">{new Date(comment.created_at).toLocaleDateString()}</span>
+            {/* The date links to this comment, so its URL can be copied and shared. */}
+            <a className="comment-date" href={`#${anchor}`} title="Link to this comment">
+              {new Date(comment.created_at).toLocaleDateString()}
+            </a>
           </div>
           {comment.contains_spoiler
             ? <SpoilerBody text={comment.body} />

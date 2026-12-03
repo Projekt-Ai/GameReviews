@@ -690,3 +690,12 @@ main.sf-main {
 		animation: none;
 	}
 }
+
+/* Comment count on a save file, filled in by the page script when there are comments */
+.sf-slot-comments {
+	color: rgba(226, 217, 243, 0.6);
+}
+
+.sf-slot-comments[hidden] {
+	display: none;
+}

@@ -29,7 +29,32 @@ const commentBody = {
 };
 
 export default async function commentRoutes(fastify) {
-  fastify.get('/:type/:slug', { schema: { params: threadParams } }, async (request) => {
+  // Visible comment counts per slug for one content type, e.g. { "barrel-roll-...": 4 }.
+  // Counts the same comments the widget shows: replies only when their parent is visible too.
+  fastify.get('/counts', {
+    schema: {
+      querystring: {
+        type: 'object',
+        required: ['type'],
+        properties: { type: { type: 'string', enum: ['review', 'boss', 'excited'] } },
+      },
+    },
+  }, async (request, reply) => {
+    const { rows } = await pool.query(
+      `Select substring(c.thread From position('/' In c.thread) + 1) As slug, count(*)::int As n
+       From comments c
+       Left Join comments p On p.id = c.parent_id
+       Where c.thread Like $1
+         And c.status = 'visible'
+         And (c.parent_id Is Null Or p.status = 'visible')
+       Group By c.thread`,
+      [`${request.query.type}/%`]
+    );
+    reply.header('Cache-Control', 'public, max-age=300');
+    return Object.fromEntries(rows.map(r => [r.slug, r.n]));
+  });
+
+  fastify.get('/:type/:slug',{ schema: { params: threadParams } }, async (request) => {
     const { type, slug } = request.params;
     const { rows } = await pool.query(
       `Select ${PUBLIC_COLUMNS} From comments

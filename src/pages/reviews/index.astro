@@ -164,6 +164,7 @@ const countLabel = `${finishedCount} ${finishedCount === 1 ? "file" : "files"}${
                     ? <span class="sf-slot-wip-status">&#9676; In progress</span>
                     : <span class="sf-slot-cleared">&#9733; Cleared</span>}
                   {badge && <span class={`sf-badge sf-badge-${badge.tone}`}>{badge.text}</span>}
+                  {!wip && <span class="sf-slot-comments" data-comment-count={entry.slug} hidden></span>}
                 </span>
               </span>
               {!wip && <span class="sf-slot-arrow" aria-hidden="true">&#9654;</span>}
@@ -232,4 +233,18 @@ const countLabel = `${finishedCount} ${finishedCount === 1 ? "file" : "files"}${
   </div>
 
   <script is:inline src="/js/save-files.js"></script>
+  <script is:inline define:vars={{ commentsApi: import.meta.env.PUBLIC_COMMENTS_API || "http://localhost:3000" }}>
+    // Fill in each file's comment count; files without comments stay as they are.
+    fetch(`${commentsApi}/comments/counts?type=review`)
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((counts) => {
+        document.querySelectorAll("[data-comment-count]").forEach((el) => {
+          const n = counts[el.dataset.commentCount];
+          if (!n) return;
+          el.textContent = `${n} ${n === 1 ? "comment" : "comments"}`;
+          el.hidden = false;
+        });
+      })
+      .catch(() => {});
+  </script>
 </BaseLayout>

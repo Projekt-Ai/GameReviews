@@ -11,7 +11,32 @@ export default async function cronRoutes(fastify) {
         }
     });
 
-    fastify.post('/send-pending', async (_request, reply) => {
+    // Weekly backup: every table as JSON, emailed as an attachment. Called by the scheduler Worker.
+    fastify.post('/backup', async (_request, reply) => {
+        const tables = ['comments', 'subs', 'stats', 'notifications'];
+        const data = { exported_at: new Date().toISOString() };
+        for (const table of tables) {
+            const { rows } = await pool.query(`SELECT * FROM ${table}`);
+            data[table] = rows;
+        }
+
+        const date = data.exported_at.slice(0, 10);
+        const summary = tables.map(t => `${t}: ${data[t].length}`).join(', ');
+        const { error } = await resend.emails.send({
+            from: "Kat Kronicles <kat@katkronicles.com>",
+            to: process.env.BACKUP_TO || 'kat@katkronicles.com',
+            subject: `Kat's Kronicles backup ${date}`,
+            text: `Weekly database backup (${summary}). The attached JSON has every row of each table.\n\nKeep this email: it is a copy of subscriber email addresses.`,
+            attachments: [{
+                filename: `katkronicles-backup-${date}.json`,
+                content: Buffer.from(JSON.stringify(data, null, 2)).toString('base64'),
+            }],
+        });
+        if (error) return reply.status(502).send({ error: error.message });
+        return { ok: true, counts: Object.fromEntries(tables.map(t => [t, data[t].length])) };
+    });
+
+    fastify.post('/send-pending',async (_request, reply) => {
         const res = await fetch(`${process.env.SITE_URL}/api/articles.json`);
         if (!res.ok) return reply.status(502).send({ error: 'Failed to fetch articles' });
 
