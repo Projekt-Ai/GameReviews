@@ -332,3 +332,8 @@
 		padding-left: 0.6rem;
 	}
 }
+
+/* Turnstile only shows itself when it needs the visitor to interact */
+.comment-turnstile:empty {
+	display: none;
+}

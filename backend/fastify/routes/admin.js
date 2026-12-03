@@ -4,18 +4,31 @@ import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-export default async function adminRoutes(fastify) {
-    let adminToken = null;
+const SESSION_DAYS = 30;
+const sha256 = (value) => crypto.createHash('sha256').update(String(value)).digest();
+const ADMIN_COLUMNS = 'id, parent_id, thread, name, body, status, hold_reason, is_author, contains_spoiler, created_at';
 
+function passwordMatches(typed) {
+    const expected = process.env.ADMIN_PASS;
+    if (!expected || typeof typed !== 'string') return false;
+    // Hash both first so the buffers are the same length, as timingSafeEqual requires.
+    return crypto.timingSafeEqual(sha256(typed), sha256(expected));
+}
+
+export default async function adminRoutes(fastify) {
     fastify.addHook('preHandler', async (request, reply) => {
         const url = request.url.split('?')[0];
         if (url === '/admin/login' || url === '/admin' || url === '/admin/') return;
 
         const cookie = request.cookies['admin_token'];
-
-        if (!cookie || cookie !== adminToken) {
-            return reply.status(401).send({ error: 'Unauthorized' });
+        if (cookie) {
+            const { rowCount } = await pool.query(
+                `Select 1 From admin_sessions Where token_hash = $1 And expires_at > now()`,
+                [sha256(cookie).toString('hex')]
+            );
+            if (rowCount > 0) return;
         }
+        return reply.status(401).send({ error: 'Unauthorized' });
     });
 
     fastify.get('/', async (_request, reply) => {
@@ -24,50 +37,103 @@ export default async function adminRoutes(fastify) {
     });
 
     fastify.post('/login', { config: { rateLimit: { max: 10, timeWindow: '15m' } } }, async (request, reply) => {
-        const password = request.body?.password;
-
-        if (password === process.env.ADMIN_PASS) {
-            adminToken = crypto.randomBytes(32).toString('hex');
-            reply.setCookie('admin_token', adminToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === 'production',
-                sameSite: 'strict',
-                maxAge: 60 * 60 // 1 hour
-            });
-            return reply.send({ success: true });
-        } else {
+        if (!passwordMatches(request.body?.password)) {
             return reply.status(401).send({ error: 'Invalid password' });
         }
+
+        await pool.query(`Delete From admin_sessions Where expires_at < now()`);
+        const token = crypto.randomBytes(32).toString('hex');
+        await pool.query(
+            `Insert Into admin_sessions (token_hash, expires_at)
+             Values ($1, now() + make_interval(days => $2))`,
+            [sha256(token).toString('hex'), SESSION_DAYS]
+        );
+        reply.setCookie('admin_token', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            path: '/admin',
+            maxAge: SESSION_DAYS * 24 * 60 * 60,
+        });
+        return reply.send({ success: true });
     });
 
-    fastify.post('/logout', async (_request, reply) => {
-        adminToken = null;
-        reply.clearCookie('admin_token');
+    // A plain fetch from admin.html, used on load to decide whether to show the login form.
+    fastify.get('/session', async () => ({ ok: true }));
+
+    fastify.post('/logout', async (request, reply) => {
+        const cookie = request.cookies['admin_token'];
+        await pool.query(`Delete From admin_sessions Where token_hash = $1`, [sha256(cookie).toString('hex')]);
+        reply.clearCookie('admin_token', { path: '/admin' });
         return reply.send({ success: true });
     });
 
     fastify.get('/comments', async (request, reply) => {
-        const { status } = request.query;
-        let query, params;
+        const status = request.query.status || 'held';
         if (status === 'all') {
-            query = `Select id, review_id, name, body, approved, is_author, contains_spoiler, created_at From comments Order By created_at Asc`;
-            params = [];
-        } else {
-            query = `Select id, review_id, name, body, is_author, contains_spoiler, created_at From comments Where approved = $1 Order By created_at Asc`;
-            params = [false];
+            const { rows } = await pool.query(`Select ${ADMIN_COLUMNS} From comments Order By created_at Desc`);
+            return rows;
         }
-        const { rows } = await pool.query(query, params);
-        reply.send(rows);
+        if (!['held', 'visible', 'hidden'].includes(status)) {
+            return reply.status(400).send({ error: 'Unknown status' });
+        }
+        const { rows } = await pool.query(
+            `Select ${ADMIN_COLUMNS} From comments Where status = $1 Order By created_at Desc`,
+            [status]
+        );
+        return rows;
     });
 
-    fastify.patch('/comments/:id/approve', async (request, reply) => {
-        const { id } = request.params;
+    fastify.get('/comments/counts', async () => {
+        const { rows } = await pool.query(`Select status, count(*)::int As n From comments Group By status`);
+        return Object.fromEntries(rows.map(r => [r.status, r.n]));
+    });
+
+    fastify.patch('/comments/:id/status', {
+        schema: {
+            body: {
+                type: 'object',
+                required: ['status'],
+                properties: { status: { type: 'string', enum: ['visible', 'held', 'hidden'] } },
+            },
+        },
+    }, async (request, reply) => {
         const { rowCount } = await pool.query(
-            `Update comments Set approved = $1 Where id = $2`,
-            [true, id]
+            `Update comments Set status = $1 Where id = $2`,
+            [request.body.status, request.params.id]
         );
         if (rowCount === 0) return reply.status(404).send({ error: 'Not found' });
-        reply.send({ success: true });
+        return { success: true };
+    });
+
+    // Reply as Kat. Replies are one level deep, so replying to a reply attaches to its parent.
+    fastify.post('/comments/:id/reply', {
+        schema: {
+            body: {
+                type: 'object',
+                required: ['body'],
+                properties: {
+                    body: { type: 'string', minLength: 1, maxLength: 2000 },
+                    contains_spoiler: { type: 'boolean' },
+                },
+            },
+        },
+    }, async (request, reply) => {
+        const { rows: target } = await pool.query(
+            `Select thread, Coalesce(parent_id, id) As root From comments Where id = $1`,
+            [request.params.id]
+        );
+        if (target.length === 0) return reply.status(404).send({ error: 'Not found' });
+        const body = request.body.body.trim();
+        if (!body) return reply.status(400).send({ error: 'Body is required' });
+
+        const { rows } = await pool.query(
+            `Insert Into comments (thread, parent_id, name, body, contains_spoiler, is_author, status)
+             Values ($1, $2, $3, $4, $5, true, 'visible')
+             Returning ${ADMIN_COLUMNS}`,
+            [target[0].thread, target[0].root, process.env.AUTHOR_NAME || 'Kat', body, request.body.contains_spoiler || false]
+        );
+        return reply.status(201).send(rows[0]);
     });
 
     fastify.patch('/comments/:id/spoiler', async (request, reply) => {
@@ -102,17 +168,11 @@ export default async function adminRoutes(fastify) {
         reply.send({ success: true });
     });
 
-    fastify.post('/comments/approve-all', async (_request, reply) => {
-        const { rowCount } = await pool.query(
-            `Update comments Set approved = true Where approved = false`
-        );
-        reply.send({ success: true, count: rowCount });
-    });
-
     fastify.delete('/comments/:id', async (request, reply) => {
         const { id } = request.params;
+        // Replies go too; otherwise the parent_id foreign key blocks deleting a comment that has replies.
         await pool.query(
-            `Delete From comments Where id = $1`,
+            `Delete From comments Where id = $1 Or parent_id = $1`,
             [id]
         );
         reply.send({ success: true });
@@ -129,7 +189,7 @@ export default async function adminRoutes(fastify) {
         if (inserted === 0) return reply.status(409).send({ error: `Already notified for ${url}` });
 
         const { rows } = await pool.query(
-            `SELECT email, token FROM subs WHERE confirmed = true AND unsubscribed = false`
+            `SELECT email, token FROM subs WHERE confirmed = true`
         );
         if (rows.length === 0) return reply.send({ success: true, sent: 0 });
 

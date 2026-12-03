@@ -20,7 +20,29 @@ npm run preview
 
 Build output is written to `dist/`.
 
-Comments are now frontend-only placeholders. The previous API, Netlify function, and Supabase integration were removed so local dev and deploys stay static.
+## Comments
+
+Comments use a Fastify + Postgres backend in `backend/fastify/` (deployed on Railway). The site's `CommentsWidget` (`src/components/comments/`) calls it at `PUBLIC_COMMENTS_API`.
+
+- Comments go up immediately. A comment with a link or a blocklisted word (`backend/fastify/moderation.js`) is held until approved.
+- Spam checks: a hidden honeypot field, Cloudflare Turnstile, and a rate limit of 3 posts per 2 minutes per IP.
+- Every new comment emails `COMMENT_ALERT_TO`, with a link that opens it in the admin panel (`/admin`). Hide, approve, edit and reply as Kat from there.
+- Threads are keyed `review/<slug>`, `boss/<slug>` or `excited/<slug>`.
+
+| Route | Does |
+| --- | --- |
+| `GET /comments/:type/:slug` | Visible comments for a thread, oldest first |
+| `POST /comments/:type/:slug` | New comment, or a reply when `parentId` is set |
+| `/admin/...` | Moderation panel and its API (cookie session, 30 days) |
+
+Environment variables:
+
+- Railway: `DATABASE_URL`, `RESEND_API_KEY`, `ADMIN_PASS`, `SITE_URL`, `API_URL`, `CORS_ORIGIN`, `TURNSTILE_SECRET`, `COMMENT_ALERT_TO`, `AUTHOR_NAME`
+- Netlify: `PUBLIC_COMMENTS_API`, `PUBLIC_TURNSTILE_SITE_KEY` (local dev falls back to Cloudflare's always-pass test key; pair it with the test secret `1x0000000000000000000000000000000AA`)
+
+### Database migrations
+
+On startup the backend runs every `backend/fastify/migrations/NNN_*.sql` not yet recorded in the `schema_migrations` table, in order and each in its own transaction, and then runs `schema.sql` to create anything missing. To change an existing table, add the next numbered file. Never edit one that has already run. Keep `schema.sql` matching the final shape so a fresh database comes out the same.
 
 ## Project Structure
 
@@ -41,7 +63,7 @@ Content is validated with `zod` in `src/site/_data/content-schemas.js`.
 Highlights:
 
 - `draft` (default `false`)
-- `comments` (default `false`)
+- `comments` (defaults in `src/content/config.js`: reviews and I'm Excited on, boss features off; drafts never show comments)
 - `pubDate` / `updatedDate`
 - review-only fields like `theme`, `gotyYear`, `platforms`, `genres`
 - boss-feature-only fields like `game`, `bossType`, `verdictTone`, `tags`

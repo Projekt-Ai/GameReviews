@@ -17,6 +17,6 @@ const { Content } = await entry.render();
 const readingTime = Math.max(1, Math.round((entry.body || "").split(/\s+/).filter(Boolean).length / 230));
 ---
 
-<ExcitedLayout entry={entry} readingTime={readingTime} threadId={`im-excited-${entry.slug}`}>
+<ExcitedLayout entry={entry} readingTime={readingTime}>
   <Content />
 </ExcitedLayout>

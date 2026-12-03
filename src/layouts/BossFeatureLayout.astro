@@ -37,11 +37,10 @@ const {
   chapter,
   blurb,
   tags = [],
-  comments = false,
+  comments,
   stamp = "Defeated",
 } = entry.data;
 const currentSlug = entry.slug;
-const threadId = entry.slug;
 
 const heroSrc = getImageAsset(heroImage);
 const pageTitle = `${title} | Boss Feature`;
@@ -212,8 +211,8 @@ const byline = ["By Kat", hoursIn].filter(Boolean).join(" · ");
     </div>
   </article>
 
-  <section class:list={["rf-bottom", { "rf-bottom-solo": !(comments && threadId) }]} aria-label="Discussion and newsletter">
-    {comments && threadId && <CommentsWidget client:load thread={threadId} />}
+  <section class:list={["rf-bottom", { "rf-bottom-solo": !comments }]} aria-label="Discussion and newsletter">
+    {comments && <CommentsWidget client:load type="boss" slug={currentSlug} />}
     <SubscribeWidget client:load />
   </section>
 

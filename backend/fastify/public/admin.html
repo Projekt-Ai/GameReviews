@@ -138,22 +138,6 @@
 
     .tabs-spacer { flex: 1; }
 
-    .btn-approve-all {
-      padding: 0.35rem 0.75rem;
-      background: rgba(80,200,120,0.12);
-      color: #50c878;
-      border: none;
-      border-radius: 5px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      margin-bottom: -1px;
-    }
-
-    .btn-approve-all:hover { background: rgba(80,200,120,0.25); }
-
     /* Comment cards */
     .comment-card {
       background: rgba(255,255,255,0.03);
@@ -404,6 +388,21 @@
     .notify-feedback.success { color: #50c878; }
     .notify-feedback.error { color: #ff6464; }
 
+    .btn-hide { background: rgba(154,145,171,0.15); color: #b9b0c9; }
+    .btn-hide:hover { background: rgba(154,145,171,0.3); }
+    .btn-reply { background: rgba(255,79,163,0.12); color: #ff4fa3; }
+    .btn-reply:hover { background: rgba(255,79,163,0.25); }
+    .hold-tag { color: #ffb450; font-weight: 700; letter-spacing: 0.06em; }
+    .status-tag { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.7rem; }
+    .comment-card.is-reply { margin-left: 1.25rem; border-left: 2px solid rgba(255,79,163,0.35); }
+    .comment-card.flash { outline: 2px solid #d4af37; outline-offset: 2px; }
+    .reply-box { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.75rem; }
+    .reply-box textarea {
+      min-height: 80px; padding: 0.6rem; background: rgba(255,255,255,0.04); color: #d7cfe7;
+      border: 1px solid rgba(190,173,229,0.2); border-radius: 6px; font: inherit; resize: vertical;
+    }
+    .reply-box-actions { display: flex; gap: 0.5rem; align-items: center; }
+
     /* Hidden */
     .hidden { display: none; }
   </style>
@@ -432,12 +431,12 @@
     </div>
 
     <div class="tabs">
-      <button class="tab active" data-tab="pending" onclick="switchTab('pending')">
-        Pending <span id="pending-badge" class="badge">0</span>
+      <button class="tab active" data-tab="held" onclick="switchTab('held')">
+        Held <span id="held-badge" class="badge">0</span>
       </button>
+      <button class="tab" data-tab="visible" onclick="switchTab('visible')">Visible</button>
+      <button class="tab" data-tab="hidden" onclick="switchTab('hidden')">Hidden</button>
       <button class="tab" data-tab="all" onclick="switchTab('all')">All</button>
-      <span class="tabs-spacer"></span>
-      <button id="approve-all-btn" class="btn-approve-all" onclick="approveAll()">Approve All</button>
     </div>
 
     <div id="comments-list"></div>
@@ -467,8 +466,23 @@
   </div>
 
   <script>
-    let currentTab = 'pending';
+    let currentTab = 'held';
     let editingId = null;
+
+    function showDashboard() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      // An alert email links to /admin#c-<id>: open the All tab and jump to that comment.
+      switchTab(location.hash.startsWith('#c-') ? 'all' : 'held');
+    }
+
+    function showLogin() {
+      document.getElementById('dashboard').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    // Sessions last 30 days, so skip the login form when the cookie is still good.
+    fetch('/admin/session').then(res => { if (res.ok) showDashboard(); }).catch(() => {});
 
     async function login() {
       const password = document.getElementById('password-input').value;
@@ -487,10 +501,8 @@
           errorEl.classList.remove('hidden');
           return;
         }
-
-        document.getElementById('login-screen').classList.add('hidden');
-        document.getElementById('dashboard').classList.remove('hidden');
-        loadComments('pending');
+        document.getElementById('password-input').value = '';
+        showDashboard();
       } catch {
         errorEl.textContent = 'Connection failed.';
         errorEl.classList.remove('hidden');
@@ -503,97 +515,132 @@
 
     async function logout() {
       await fetch('/admin/logout', { method: 'POST' });
-      document.getElementById('dashboard').classList.add('hidden');
-      document.getElementById('login-screen').classList.remove('hidden');
-      document.getElementById('password-input').value = '';
+      showLogin();
     }
 
     function switchTab(tab) {
       currentTab = tab;
-      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-      document.querySelector(`.tab[data-tab="${tab}"]`).classList.add('active');
-      document.getElementById('approve-all-btn').classList.toggle('hidden', tab !== 'pending');
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
       loadComments(tab);
+    }
+
+    async function refreshHeldCount() {
+      const res = await fetch('/admin/comments/counts');
+      if (!res.ok) return;
+      const counts = await res.json();
+      document.getElementById('held-badge').textContent = counts.held || 0;
+    }
+
+    // Admin returns newest first; show each top-level comment followed by its replies when both are in the list.
+    function ordered(comments) {
+      const byParent = new Map();
+      for (const c of comments) {
+        if (c.parent_id) {
+          if (!byParent.has(c.parent_id)) byParent.set(c.parent_id, []);
+          byParent.get(c.parent_id).push(c);
+        }
+      }
+      const ids = new Set(comments.map(c => c.id));
+      const out = [];
+      for (const c of comments) {
+        if (c.parent_id && ids.has(c.parent_id)) continue;
+        out.push(c);
+        for (const r of (byParent.get(c.id) || []).reverse()) out.push(r);
+      }
+      return out;
+    }
+
+    function cardHtml(c) {
+      const id = c.id;
+      const statusButtons = c.status === 'visible'
+        ? `<button class="btn btn-hide" onclick="setStatus('${id}', 'hidden')">Hide</button>`
+        : `<button class="btn btn-approve" onclick="setStatus('${id}', 'visible')">${c.status === 'held' ? 'Approve' : 'Unhide'}</button>`;
+      return `
+          <div class="comment-card${c.parent_id ? ' is-reply' : ''}" id="c-${id}">
+            <div class="comment-meta">
+              <span class="${c.is_author ? 'author-tag' : 'author'}">${escapeHtml(c.name)}</span>
+              ${c.is_author ? '<span class="review-id">AUTHOR</span>' : ''}
+              <span class="review-id">${escapeHtml(c.thread)}</span>
+              ${c.parent_id ? '<span class="review-id">REPLY</span>' : ''}
+              ${currentTab === 'all' ? `<span class="status-tag">${escapeHtml(c.status)}</span>` : ''}
+              ${c.hold_reason && c.status === 'held' ? `<span class="hold-tag">HELD: ${escapeHtml(c.hold_reason)}</span>` : ''}
+              ${c.contains_spoiler ? '<span class="spoiler-tag">SPOILER</span>' : ''}
+              <span>${new Date(c.created_at).toLocaleString()}</span>
+            </div>
+            <div class="comment-body" id="body-${id}">${escapeHtml(c.body)}</div>
+            <div class="comment-actions">
+              ${statusButtons}
+              <button class="btn btn-reply" onclick="openReply('${id}')">Reply as Kat</button>
+              <button class="btn btn-edit" onclick="openEditModal('${id}')">Edit</button>
+              <button class="btn btn-spoiler" onclick="toggleSpoiler('${id}')">${c.contains_spoiler ? 'Unspoiler' : 'Spoiler'}</button>
+              <button class="btn btn-author" onclick="toggleAuthor('${id}')">${c.is_author ? 'Unauthor' : 'Author'}</button>
+              <button class="btn btn-delete" onclick="deleteComment('${id}')">Delete</button>
+            </div>
+            <div class="reply-box hidden" id="reply-${id}">
+              <textarea id="reply-text-${id}" placeholder="Reply as Kat..." maxlength="2000"></textarea>
+              <div class="reply-box-actions">
+                <button class="btn btn-reply" onclick="sendReply('${id}')">Post Reply</button>
+                <button class="btn btn-cancel" onclick="openReply('${id}')">Cancel</button>
+              </div>
+            </div>
+          </div>`;
     }
 
     async function loadComments(status) {
       const list = document.getElementById('comments-list');
       list.innerHTML = '<div class="status">Loading...</div>';
+      refreshHeldCount();
 
       try {
-        const url = status === 'all'
-          ? '/admin/comments?status=all'
-          : '/admin/comments';
-
-        const res = await fetch(url);
-
-        if (res.status === 401) {
-          document.getElementById('dashboard').classList.add('hidden');
-          document.getElementById('login-screen').classList.remove('hidden');
-          return;
-        }
-
+        const res = await fetch(`/admin/comments?status=${status}`);
+        if (res.status === 401) return showLogin();
         const comments = await res.json();
-
-        if (status === 'pending') {
-          document.getElementById('pending-badge').textContent = comments.length;
-        }
 
         if (comments.length === 0) {
           list.innerHTML = '<div class="status empty">No comments to show.</div>';
           return;
         }
+        list.innerHTML = ordered(comments).map(cardHtml).join('');
 
-        list.innerHTML = comments.map(c => `
-          <div class="comment-card" id="card-${c.id}">
-            <div class="comment-meta">
-              <span class="${c.is_author ? 'author-tag' : 'author'}">${escapeHtml(c.name)}</span>
-              ${c.is_author ? '<span class="review-id">AUTHOR</span>' : ''}
-              <span class="review-id">${escapeHtml(c.review_id)}</span>
-              ${c.contains_spoiler ? '<span class="spoiler-tag">SPOILER</span>' : ''}
-              <span>${new Date(c.created_at).toLocaleDateString()}</span>
-            </div>
-            <div class="comment-body" id="body-${c.id}">${escapeHtml(c.body)}</div>
-            <div class="comment-actions">
-              ${!c.approved ? `<button class="btn btn-approve" onclick="approveComment('${c.id}')">Approve</button>` : ''}
-              <button class="btn btn-edit" onclick="openEditModal('${c.id}')">Edit</button>
-              <button class="btn btn-spoiler" onclick="toggleSpoiler('${c.id}')">${c.contains_spoiler ? 'Unspoiler' : 'Spoiler'}</button>
-              <button class="btn btn-author" onclick="toggleAuthor('${c.id}')">${c.is_author ? 'Unauthor' : 'Author'}</button>
-              <button class="btn btn-delete" onclick="deleteComment('${c.id}')">Delete</button>
-            </div>
-          </div>
-        `).join('');
+        if (location.hash.startsWith('#c-')) {
+          const card = document.getElementById(location.hash.slice(1));
+          if (card) {
+            card.classList.add('flash');
+            card.scrollIntoView({ block: 'center' });
+          }
+          history.replaceState(null, '', location.pathname);
+        }
       } catch {
         list.innerHTML = '<div class="status">Failed to load comments.</div>';
       }
     }
 
-    async function approveComment(id) {
-      const res = await fetch(`/admin/comments/${id}/approve`, { method: 'PATCH' });
-      if (res.ok) {
-        const card = document.getElementById(`card-${id}`);
-        if (card) card.remove();
-
-        const remaining = document.querySelectorAll('.comment-card').length;
-        document.getElementById('pending-badge').textContent = remaining;
-
-        if (remaining === 0) {
-          document.getElementById('comments-list').innerHTML =
-            '<div class="status empty">No comments to show.</div>';
-        }
-      }
+    async function setStatus(id, status) {
+      const res = await fetch(`/admin/comments/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) { console.error('Status change failed', await res.text()); return; }
+      await loadComments(currentTab);
     }
 
-    async function approveAll() {
-      if (!confirm('Approve all pending comments?')) return;
-      try {
-        const res = await fetch('/admin/comments/approve-all', { method: 'POST' });
-        if (!res.ok) { console.error('Approve all failed', await res.text()); return; }
-        document.getElementById('pending-badge').textContent = '0';
-        document.querySelectorAll('.comment-card').forEach(c => c.remove());
-        document.getElementById('comments-list').innerHTML =
-          '<div class="status empty">All comments approved.</div>';
-      } catch (e) { console.error('Approve all error', e); }
+    function openReply(id) {
+      const box = document.getElementById(`reply-${id}`);
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) document.getElementById(`reply-text-${id}`).focus();
+    }
+
+    async function sendReply(id) {
+      const body = document.getElementById(`reply-text-${id}`).value.trim();
+      if (!body) return;
+      const res = await fetch(`/admin/comments/${id}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body }),
+      });
+      if (!res.ok) { alert('Reply failed: ' + (await res.text())); return; }
+      await loadComments(currentTab);
     }
 
     async function toggleSpoiler(id) {
@@ -641,23 +688,9 @@
     }
 
     async function deleteComment(id) {
-      if (!confirm('Delete this comment permanently?')) return;
-
+      if (!confirm('Delete this comment (and any replies to it) permanently?')) return;
       const res = await fetch(`/admin/comments/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        const card = document.getElementById(`card-${id}`);
-        if (card) card.remove();
-
-        const remaining = document.querySelectorAll('.comment-card').length;
-        if (currentTab === 'pending') {
-          document.getElementById('pending-badge').textContent = remaining;
-        }
-
-        if (remaining === 0) {
-          document.getElementById('comments-list').innerHTML =
-            '<div class="status empty">No comments to show.</div>';
-        }
-      }
+      if (res.ok) await loadComments(currentTab);
     }
 
     async function sendNotification() {

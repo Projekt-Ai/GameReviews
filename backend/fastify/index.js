@@ -14,6 +14,7 @@ import fastifyStatic from '@fastify/static';
 import admin from './routes/admin.js';
 
 import pool from './db.js';
+import migrate from './migrate.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import path from 'path';
@@ -25,10 +26,14 @@ import contactRoutes from './routes/contact.js';
 import rateLimit from '@fastify/rate-limit';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Migrations first: they reshape existing tables, then schema.sql creates anything missing.
+await migrate();
 const schema = readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
 await pool.query(schema);
 
-const app = Fastify();
+// Trust exactly one proxy hop (Railway's), so request.ip is the visitor's real IP
+// and a client can't fake one with its own X-Forwarded-For header.
+const app = Fastify({ trustProxy: 1 });
 
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:4321').split(',').map(o => o.trim());
 app.register(cors, {

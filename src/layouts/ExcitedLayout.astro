@@ -15,7 +15,7 @@ import { getImageAsset } from "../lib/image-assets";
 import { getFileNumbers, padFileNumber } from "../lib/review-extras";
 import { findReviewFor, loadText, stageFor } from "../lib/now-loading";
 
-const { entry, readingTime, threadId } = Astro.props;
+const { entry, readingTime } = Astro.props;
 const {
   title,
   description,
@@ -29,7 +29,7 @@ const {
   genres = [],
   headline,
   blurb,
-  comments = false,
+  comments,
 } = entry.data;
 const currentSlug = entry.slug;
 
@@ -152,8 +152,8 @@ const gameInfo = [
     </div>
   </article>
 
-  <section class:list={["rf-bottom", { "rf-bottom-solo": !(comments && threadId) }]} aria-label="Discussion and newsletter">
-    {comments && threadId && <CommentsWidget client:load thread={threadId} />}
+  <section class:list={["rf-bottom", { "rf-bottom-solo": !comments }]} aria-label="Discussion and newsletter">
+    {comments && <CommentsWidget client:load type="excited" slug={currentSlug} />}
     <SubscribeWidget client:load />
   </section>
 </BaseLayout>

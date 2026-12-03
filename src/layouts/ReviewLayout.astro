@@ -26,8 +26,7 @@ const {
   imageCredit,
   headline,
   theme = "default",
-  comments = false,
-  threadId,
+  comments,
   platforms = [],
   genres = [],
   release,
@@ -283,8 +282,8 @@ const specs = rowsOf([
     </div>
   </article>
 
-  <section class:list={["rf-bottom", { "rf-bottom-solo": !(comments && threadId) }]} aria-label="Discussion and newsletter">
-    {comments && threadId && <CommentsWidget client:load thread={threadId} />}
+  <section class:list={["rf-bottom", { "rf-bottom-solo": !comments }]} aria-label="Discussion and newsletter">
+    {comments && <CommentsWidget client:load type="review" slug={currentSlug} />}
     <SubscribeWidget client:load />
   </section>
   {themeOptions.overlayHeader && (
